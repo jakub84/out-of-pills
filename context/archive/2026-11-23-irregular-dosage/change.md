@@ -1,10 +1,10 @@
 ---
 change_id: irregular-dosage
 title: Irregular dosage schedules: every N days and chosen weekdays
-status: implementing
+status: archived
 created: 2026-11-23
-updated: 2026-11-25
-archived_at: null
+updated: 2026-12-02
+archived_at: 2026-12-02T12:32:29Z
 ---
 
 ## Notes

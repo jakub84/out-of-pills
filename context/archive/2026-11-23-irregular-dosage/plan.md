@@ -391,7 +391,7 @@ Push to the cloud project before merging (AGENTS.md release order); never edit t
 
 #### Manual
 
-- [ ] 1.4 Reviewed worked examples in the tests match the PRD rule: run-out date never later than real
+- [ ] 1.4 Reviewed worked examples in the tests match the PRD rule: run-out date never later than real — not tested (merged in #34 without a manual pass)
 
 ### Phase 2: Database — schedule columns, grants, trigger
 
@@ -415,23 +415,23 @@ Push to the cloud project before merging (AGENTS.md release order); never edit t
 
 #### Manual
 
-- [ ] 3.3 Existing daily medications still restock, correct, edit, pause, resume and remove as before
-- [ ] 3.4 A stale tab (schedule changed in another tab) gets "check the numbers and try again" on restock
+- [ ] 3.3 Existing daily medications still restock, correct, edit, pause, resume and remove as before — not tested (merged in #34 without a manual pass)
+- [ ] 3.4 A stale tab (schedule changed in another tab) gets "check the numbers and try again" on restock — not tested (merged in #34 without a manual pass)
 
 ### Phase 4: UI — schedule picker and dosage text
 
 #### Automated
 
-- [x] 4.1 `npm test` passes, including `formatDosage` tests
-- [x] 4.2 `npm run lint` and `npm run build` pass
+- [x] 4.1 `npm test` passes, including `formatDosage` tests — dc8936e
+- [x] 4.2 `npm run lint` and `npm run build` pass — dc8936e
 
 #### Manual
 
-- [ ] 4.3 Adding "every 3 days, next dose tomorrow, 1 tabl., 10 left" shows the preview and card with the run-out on the 10th dose day and the right days left and colour
-- [ ] 4.4 Adding "on Mon, Thu" shows "1 tabl. on Mon, Thu" and a run-out date on a Monday or Thursday
-- [ ] 4.5 Selecting all seven weekdays saves as daily ("… tabl. daily")
-- [ ] 4.6 Editing a daily medication to every 2 days moves the date and colour as expected; reopening edit without changes and saving keeps the count and day
-- [ ] 4.7 Pause on a non-dose day keeps the count; resume restarts the every-N cycle from today
-- [ ] 4.8 A medication with too few pills shows "Not enough for a dose"
-- [ ] 4.9 Dialogs work at phone width and with keyboard only (chips and weekday toggles reachable, labelled)
-- [ ] 4.10 On the Vercel preview after the remote push, adding and editing schedules works against the cloud database
+- [ ] 4.3 Adding "every 3 days, next dose tomorrow, 1 tabl., 10 left" shows the preview and card with the run-out on the 10th dose day and the right days left and colour — not tested (merged in #34 without a manual pass)
+- [ ] 4.4 Adding "on Mon, Thu" shows "1 tabl. on Mon, Thu" and a run-out date on a Monday or Thursday — not tested (merged in #34 without a manual pass)
+- [ ] 4.5 Selecting all seven weekdays saves as daily ("… tabl. daily") — not tested (merged in #34 without a manual pass)
+- [ ] 4.6 Editing a daily medication to every 2 days moves the date and colour as expected; reopening edit without changes and saving keeps the count and day — not tested (merged in #34 without a manual pass)
+- [ ] 4.7 Pause on a non-dose day keeps the count; resume restarts the every-N cycle from today — not tested (merged in #34 without a manual pass)
+- [ ] 4.8 A medication with too few pills shows "Not enough for a dose" — not tested (merged in #34 without a manual pass)
+- [ ] 4.9 Dialogs work at phone width and with keyboard only (chips and weekday toggles reachable, labelled) — not tested (merged in #34 without a manual pass)
+- [ ] 4.10 On the Vercel preview after the remote push, adding and editing schedules works against the cloud database — not tested (merged in #34 without a manual pass)
