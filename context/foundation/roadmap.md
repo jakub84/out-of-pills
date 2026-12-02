@@ -3,7 +3,7 @@ project: Out of Pills
 version: 1
 status: draft
 created: 2026-11-04
-updated: 2026-11-25
+updated: 2026-12-02
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -46,7 +46,7 @@ People taking many medications only notice they are running out when a medicatio
 | S-02 | create-and-switch-profiles | create profiles ("Mom", "Me") and switch between them on the main screen             | S-01                              | FR-003, FR-006                 | done |
 | S-03 | first-medication-run-out   | add a medication with a daily dosage and see pills left, run-out date, days left and urgency colour, sorted | S-02                  | US-01, FR-007, FR-014, FR-015  | done |
 | S-04 | google-sign-in             | sign in with a Google account                                                        | S-01, F-01                        | FR-002                         | proposed |
-| S-05 | irregular-dosage           | define a dosage as an irregular schedule (e.g. every other day, once a week)         | S-03                              | FR-008                         | implementing |
+| S-05 | irregular-dosage           | define a dosage as an irregular schedule (e.g. every other day, once a week)         | S-03                              | FR-008                         | done |
 | S-06 | restock-and-correct        | add a new package in one action and correct the pill count                           | S-03                              | FR-009, FR-011                 | done |
 | S-07 | edit-and-pause-medication  | edit a medication's dosage and pause / resume it, with the calculation following from that moment | S-03                 | FR-010, FR-012                 | done |
 | S-08 | rename-and-delete          | rename profiles, change their avatar, and delete profiles and medications after a confirmation | S-02, S-03, S-11          | FR-004, FR-005, FR-013, FR-022 | done |
@@ -153,9 +153,9 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Parallel with:** S-04, S-06, S-07, S-08, S-09
 - **Blockers:** —
 - **Unknowns:**
-  - Which irregular patterns must v1 support — "every N days" and "on chosen weekdays", or more? — Owner: user. Block: no.
+  - Resolved: v1 supports every day, every N days (2–14) and chosen weekdays (#34).
 - **Risk:** Extends the run-out calculation with the most edge cases; sequenced after S-03 so the daily case is proven first.
-- **Status:** implementing
+- **Status:** done (merged in #34; the manual checks in the plan were not run)
 
 ### S-06: Restock and correct the pill count
 
