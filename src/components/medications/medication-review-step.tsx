@@ -5,10 +5,11 @@ import { ArrowLeft, Check } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatDays, formatLongDate, formatTablets } from "@/lib/medications/format";
+import { formatDays, formatDosage, formatLongDate, formatTablets } from "@/lib/medications/format";
 import type { Stock } from "@/lib/medications/stock";
 import type { MedicationField, MedicationValues } from "@/lib/medications/validation";
 import { cn } from "@/lib/utils";
+import { scheduleInputFrom } from "./medication-draft";
 import { urgencyBgClass, urgencyLabel } from "./urgency";
 
 type MedicationReviewStepProps = {
@@ -37,9 +38,9 @@ export function MedicationReviewStep({
     { field: "name", label: "Name", value: values.name },
     { field: "pillsLeft", label: "You have now", value: `${formatTablets(values.pillsLeft)} tabl.` },
     {
-      field: "dailyDose",
-      label: "Daily dose",
-      value: `${formatTablets(values.dailyDose)} tabl. a day`,
+      field: "schedule",
+      label: "Dosage",
+      value: formatDosage(values.dailyDose, values.schedule),
     },
     { field: "packageSize", label: "Full package", value: `${values.packageSize} tabl.` },
   ];
@@ -51,6 +52,9 @@ export function MedicationReviewStep({
       <input type="hidden" name="packageSize" value={String(values.packageSize)} />
       <input type="hidden" name="pillsLeft" value={String(values.pillsLeft)} />
       <input type="hidden" name="dailyDose" value={String(values.dailyDose)} />
+      {Object.entries(scheduleInputFrom(values.schedule)).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
 
       <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 py-6 sm:px-8">
         <Card className="gap-3 px-5 py-5">
@@ -79,7 +83,7 @@ export function MedicationReviewStep({
               </p>
             </>
           ) : (
-            <p className="text-base text-foreground">Not enough for a full day&apos;s dose</p>
+            <p className="text-base text-foreground">Not enough for a dose</p>
           )}
         </Card>
 

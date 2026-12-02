@@ -17,7 +17,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { countCorrectedMessage } from "@/lib/feedback/messages";
 import { correctPillCount } from "@/lib/medications/actions";
-import { formatTablets } from "@/lib/medications/format";
+import { formatDosage, formatTablets } from "@/lib/medications/format";
 import { computeStock, correctCount } from "@/lib/medications/stock";
 import { PILLS_LEFT_MAX, parseAmount, validatePillsLeft } from "@/lib/medications/validation";
 import {
@@ -98,7 +98,7 @@ function CorrectCountForm({
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal">Correct the count</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {medication.name} · {formatTablets(medication.dailyDose)} tabl. daily
+          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule)}
         </DialogDescription>
       </DialogHeader>
 

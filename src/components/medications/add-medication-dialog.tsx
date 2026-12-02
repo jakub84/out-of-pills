@@ -33,12 +33,14 @@ import { focusChipGroup } from "./chip-group";
 import { MedicationDetailsStep, type DetailsFieldIds } from "./medication-details-step";
 import {
   OTHER,
+  changeSchedule,
   draftInput,
   initialDraft,
   previewStock,
   type MedicationDraft,
 } from "./medication-draft";
 import { MedicationReviewStep } from "./medication-review-step";
+import { focusScheduleField, scheduleFieldIds } from "./schedule-fields";
 
 type AddMedicationDialogProps = {
   profileId: string;
@@ -52,7 +54,7 @@ type AddMedicationDialogProps = {
 };
 
 const STEPS = ["Medication details", "Review & confirm"] as const;
-const FIELD_ORDER: MedicationField[] = ["name", "packageSize", "pillsLeft", "dailyDose"];
+const FIELD_ORDER: MedicationField[] = ["name", "packageSize", "pillsLeft", "schedule", "dailyDose"];
 
 /** "Add medication" button and the two-step dialog (mocks 177:601, 182:300). */
 export function AddMedicationDialog({ profileId, profileName, today }: AddMedicationDialogProps) {
@@ -107,6 +109,7 @@ function AddMedicationWizard({
     pills: `${baseId}-pills`,
     doseGroup: `${baseId}-dose`,
     doseOther: `${baseId}-dose-other`,
+    schedule: scheduleFieldIds(baseId),
   };
 
   const [state, formAction, isPending] = useActionState(
@@ -128,9 +131,9 @@ function AddMedicationWizard({
     initialMedicationFormState,
   );
 
-  const input = draftInput(draft);
+  const input = draftInput(draft, today);
   const preview = previewStock(input, today);
-  const validated = validateMedication(input);
+  const validated = validateMedication(input, today);
 
   function focusElement(id: string) {
     document.getElementById(id)?.focus();
@@ -152,6 +155,9 @@ function AddMedicationWizard({
         if (draft.doseChoice === OTHER) focusElement(fieldIds.doseOther);
         else focusChipGroup(fieldIds.doseGroup);
         break;
+      case "schedule":
+        focusScheduleField(fieldIds.schedule, draft);
+        break;
     }
   }
 
@@ -163,7 +169,7 @@ function AddMedicationWizard({
   }
 
   function handleChange(patch: Partial<MedicationDraft>, field: MedicationField) {
-    setDraft((current) => ({ ...current, ...patch }));
+    setDraft((current) => (field === "schedule" ? changeSchedule(current, patch) : { ...current, ...patch }));
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
@@ -229,6 +235,7 @@ function AddMedicationWizard({
       {step === 1 || !validated.ok || !preview ? (
         <MedicationDetailsStep
           draft={draft}
+          today={today}
           input={input}
           preview={preview}
           errors={errors}

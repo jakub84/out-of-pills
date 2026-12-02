@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/select";
 import { packageAddedMessage } from "@/lib/feedback/messages";
 import { addPackage } from "@/lib/medications/actions";
-import { formatDays, formatTablets } from "@/lib/medications/format";
+import { formatDays, formatDosage, formatTablets } from "@/lib/medications/format";
 import { addPackage as addPackageToStock, computeStock } from "@/lib/medications/stock";
 import {
   PACKAGE_AMOUNT_MAX,
@@ -152,7 +152,7 @@ function AddPackageForm({
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal">Add package</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {medication.name} · {formatTablets(medication.dailyDose)} tabl. daily
+          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule)}
         </DialogDescription>
       </DialogHeader>
 

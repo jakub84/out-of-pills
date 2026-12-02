@@ -4,6 +4,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export type ChipOption = { value: string; label: string };
 
+/** Look of one chip (mock 177:601); shared with the multi-choice weekday chips. */
+export const CHIP_CLASS =
+  "h-9 min-w-12 rounded-full border-border bg-card px-3.5 text-[13px] font-semibold text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90";
+
 type ChipGroupProps = {
   /** Id of the element that labels the group. */
   labelledBy: string;
@@ -49,7 +53,7 @@ export function ChipGroup({
         <ToggleGroupItem
           key={option.value}
           value={option.value}
-          className="h-9 min-w-12 rounded-full border-border bg-card px-3.5 text-[13px] font-semibold text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90"
+          className={CHIP_CLASS}
         >
           {option.label}
         </ToggleGroupItem>

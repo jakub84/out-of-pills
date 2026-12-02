@@ -1,6 +1,6 @@
 import { CirclePause } from "lucide-react";
 
-import { dateTileParts, formatShortDate, formatTablets } from "@/lib/medications/format";
+import { dateTileParts, formatDosage, formatShortDate, formatTablets } from "@/lib/medications/format";
 import type { Schedule, Stock, StockItem, Urgency } from "@/lib/medications/stock";
 import { cn } from "@/lib/utils";
 import { AddPackageDialog } from "./add-package-dialog";
@@ -62,7 +62,7 @@ export function MedicationCard({ item, today }: { item: OverviewItem; today: str
           </h4>
           <div className="text-sm text-muted-foreground">
             <p className="leading-[18px] font-medium">
-              {formatTablets(item.dailyDose)} tabl. daily ·{" "}
+              {formatDosage(item.dailyDose, item.schedule)} ·{" "}
               <span className="font-bold text-foreground">
                 {formatTablets(stock.pillsLeft)} tabl.
               </span>{" "}

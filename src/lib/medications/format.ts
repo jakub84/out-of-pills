@@ -2,6 +2,8 @@
 // `YYYY-MM-DD` Warsaw calendar days, formatted at UTC midnight so the viewer's
 // own time zone cannot shift the day.
 
+import { normalizeSchedule, type Schedule } from "./stock";
+
 type DateStyle = "short" | "long";
 
 function dateParts(date: string, month: DateStyle, weekday: DateStyle = "short") {
@@ -43,6 +45,21 @@ export function dateTileParts(date: string): { weekday: string; dayMonth: string
 /** Tablet count with halves as "1.5". */
 export function formatTablets(amount: number): string {
   return String(amount);
+}
+
+/** en-GB short weekday names, Monday first, in weekday-bit order (Mon = 1 … Sun = 64). */
+export const WEEKDAY_SHORT_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+/** "2 tabl. daily", "1 tabl. every 3 days", "1 tabl. on Mon, Thu" (all seven days read as daily). */
+export function formatDosage(dose: number, schedule: Schedule): string {
+  const amount = `${formatTablets(dose)} tabl.`;
+  const s = normalizeSchedule(schedule);
+  if (s.kind === "interval") return `${amount} every ${s.everyDays} days`;
+  if (s.kind === "weekdays") {
+    const days = WEEKDAY_SHORT_NAMES.filter((_, index) => s.days & (1 << index));
+    return `${amount} on ${days.join(", ")}`;
+  }
+  return `${amount} daily`;
 }
 
 /** "1 day" / "9 days" */

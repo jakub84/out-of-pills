@@ -410,8 +410,8 @@ Push to the cloud project before merging (AGENTS.md release order); never edit t
 
 #### Automated
 
-- [x] 3.1 `npm test` passes, including the new validation cases
-- [x] 3.2 `npm run lint` and `npm run build` pass
+- [x] 3.1 `npm test` passes, including the new validation cases — de34a76
+- [x] 3.2 `npm run lint` and `npm run build` pass — de34a76
 
 #### Manual
 
@@ -422,8 +422,8 @@ Push to the cloud project before merging (AGENTS.md release order); never edit t
 
 #### Automated
 
-- [ ] 4.1 `npm test` passes, including `formatDosage` tests
-- [ ] 4.2 `npm run lint` and `npm run build` pass
+- [x] 4.1 `npm test` passes, including `formatDosage` tests
+- [x] 4.2 `npm run lint` and `npm run build` pass
 
 #### Manual
 
