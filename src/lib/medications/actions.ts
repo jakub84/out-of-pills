@@ -7,6 +7,7 @@ import { readField } from "@/lib/auth/validation";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import type { MedicationFormState, StockFormState } from "./form-state";
+import { sameColumns, scheduleColumns, scheduleFromColumns } from "./schedule-columns";
 import {
   addPackage as addPackageToStock,
   correctCount,
@@ -31,7 +32,9 @@ const STALE_ERROR = "The stock just changed — check the numbers and try again.
 const DAY_CHANGED_ERROR = "The day just changed — check the numbers and try again.";
 
 // Raised by the medications_stock_counted_today trigger when counted_on (or a new
-// paused_on) is not today (Warsaw) while the stock, dose or pause state changes.
+// paused_on) is not today (Warsaw) while the stock, dose, pause state or schedule
+// changes, and by medications_schedule_anchor_window when a new or changed next dose
+// day is outside today … today + N − 1.
 const DAY_CHANGED_SQLSTATE = "OP001";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,6 +56,7 @@ export async function addMedication(
     packageSize: readField(formData, "packageSize"),
     pillsLeft: readField(formData, "pillsLeft"),
     dailyDose: readField(formData, "dailyDose"),
+    ...readScheduleInput(formData),
   });
   if (!result.ok) {
     return { status: "error", fieldErrors: result.fieldErrors };
@@ -61,7 +65,7 @@ export async function addMedication(
     return { status: "error", message: GENERIC_ERROR };
   }
 
-  const { name, packageSize, pillsLeft, dailyDose } = result.values;
+  const { name, packageSize, pillsLeft, dailyDose, schedule } = result.values;
   const supabase = await createClient();
   const { error } = await supabase.from("medications").insert({
     profile_id: profileId,
@@ -69,9 +73,13 @@ export async function addMedication(
     package_size: packageSize,
     pills_counted: pillsLeft,
     daily_dose: dailyDose,
+    ...scheduleColumns(schedule),
   });
 
   if (error) {
+    if (error.code === DAY_CHANGED_SQLSTATE) {
+      return { status: "error", message: DAY_CHANGED_ERROR };
+    }
     // Keep the failure visible in the server logs; the user only sees the generic message.
     console.error("addMedication insert failed", error);
     return { status: "error", message: GENERIC_ERROR };
@@ -82,11 +90,27 @@ export async function addMedication(
   return { status: "success" };
 }
 
+/** The schedule fields of the add and edit forms, as typed. */
+function readScheduleInput(formData: FormData) {
+  return {
+    scheduleKind: readField(formData, "scheduleKind"),
+    everyDays: readField(formData, "everyDays"),
+    nextDoseDay: readField(formData, "nextDoseDay"),
+    weekdays: readField(formData, "weekdays"),
+  };
+}
+
 /** The stored state the user was shown, sent back by the form's hidden baseline fields. */
-type Baseline = StockInput & { medicationId: string };
+type Baseline = Required<StockInput> & { medicationId: string };
 
 function isHalfStep(amount: number): boolean {
   return Number.isInteger(amount * 2);
+}
+
+/** A whole number from a hidden field; null when empty, NaN when malformed. */
+function optionalWholeNumber(value: string): number | null {
+  if (value === "") return null;
+  return /^\d+$/.test(value) ? Number(value) : NaN;
 }
 
 /** Reads the hidden baseline fields; null when any is missing or malformed. */
@@ -97,6 +121,13 @@ function readBaseline(formData: FormData): Baseline | null {
   const dailyDose = parseAmount(readField(formData, "expectedDailyDose"));
   // Empty when the medication was shown as not paused.
   const pausedOn = readField(formData, "expectedPausedOn");
+  // The schedule columns as shown; the unused ones are empty.
+  const schedule = scheduleFromColumns({
+    schedule_kind: readField(formData, "expectedScheduleKind"),
+    interval_days: optionalWholeNumber(readField(formData, "expectedIntervalDays")),
+    weekdays: optionalWholeNumber(readField(formData, "expectedWeekdays")),
+    schedule_anchor: readField(formData, "expectedScheduleAnchor") || null,
+  });
   if (
     !UUID_PATTERN.test(medicationId) ||
     pillsCounted === null ||
@@ -105,11 +136,12 @@ function readBaseline(formData: FormData): Baseline | null {
     dailyDose === null ||
     dailyDose <= 0 ||
     !isHalfStep(dailyDose) ||
-    (pausedOn !== "" && !DATE_PATTERN.test(pausedOn))
+    (pausedOn !== "" && !DATE_PATTERN.test(pausedOn)) ||
+    schedule === null
   ) {
     return null;
   }
-  return { medicationId, pillsCounted, countedOn, dailyDose, pausedOn: pausedOn || null };
+  return { medicationId, pillsCounted, countedOn, dailyDose, pausedOn: pausedOn || null, schedule };
 }
 
 type GuardedUpdate = {
@@ -119,7 +151,7 @@ type GuardedUpdate = {
    * New baseline from the stored one, or the error to show when the stored state does
    * not allow this change (e.g. pausing a paused medication).
    */
-  rebase: (stored: StockInput, today: string) => StockInput | { error: string };
+  rebase: (stored: Required<StockInput>, today: string) => StockInput | { error: string };
   /** Optional check of the resulting count; reported as `invalid`. */
   validateResult?: (pillsCounted: number) => string | undefined;
   /** New name, saved in the same guarded update. */
@@ -135,8 +167,8 @@ type GuardedOutcome =
 
 /**
  * Rewrites a medication's baseline to the rebase result (counted today), but only when the
- * stored baseline — count, count day, daily dose and pause state — is still the one the
- * user was shown. The update itself is guarded by the same baseline, so two submits with
+ * stored baseline — count, count day, dose, pause state and schedule — is still the one
+ * the user was shown. The update itself is guarded by the same baseline, so two submits with
  * the same expected values change the medication once; the second gets the stale error.
  * RLS scopes the row to the caller's profiles: a foreign or unknown id surfaces as the
  * generic error. Callers check the session first.
@@ -150,7 +182,9 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
   const supabase = await createClient();
   const { data: row, error: selectError } = await supabase
     .from("medications")
-    .select("id, pills_counted, counted_on, daily_dose, paused_on")
+    .select(
+      "id, pills_counted, counted_on, daily_dose, paused_on, schedule_kind, interval_days, weekdays, schedule_anchor",
+    )
     .eq("id", baseline.medicationId)
     .maybeSingle();
 
@@ -163,17 +197,29 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
   }
 
   // PostgREST may return numeric columns as strings; normalise to numbers.
-  const stored: StockInput = {
+  const storedSchedule = scheduleFromColumns({
+    schedule_kind: row.schedule_kind,
+    interval_days: row.interval_days === null ? null : Number(row.interval_days),
+    weekdays: row.weekdays === null ? null : Number(row.weekdays),
+    schedule_anchor: row.schedule_anchor,
+  });
+  if (!storedSchedule) {
+    console.error(`${update.action}: stored schedule is invalid`, row.id);
+    return { status: "error", message: GENERIC_ERROR };
+  }
+  const stored: Required<StockInput> = {
     pillsCounted: Number(row.pills_counted),
     countedOn: row.counted_on,
     dailyDose: Number(row.daily_dose),
     pausedOn: row.paused_on,
+    schedule: storedSchedule,
   };
   if (
     stored.pillsCounted !== baseline.pillsCounted ||
     stored.countedOn !== baseline.countedOn ||
     stored.dailyDose !== baseline.dailyDose ||
-    stored.pausedOn !== baseline.pausedOn
+    stored.pausedOn !== baseline.pausedOn ||
+    !sameColumns(stored.schedule, baseline.schedule)
   ) {
     revalidatePath("/", "layout");
     return { status: "error", message: STALE_ERROR };
@@ -189,29 +235,43 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
     return { status: "invalid", error: resultError };
   }
 
-  // Dose and pause state are written only when the rebase changes them, so restock and
-  // correction send the same update as before.
+  // Dose, pause state and schedule are written only when the rebase changes them, so
+  // restock and correction send the same update as before. A schedule is written as all
+  // four columns, so switching kinds clears the unused ones.
   const changes: TablesUpdate<"medications"> = {
     pills_counted: next.pillsCounted,
     counted_on: next.countedOn,
   };
   if (next.dailyDose !== stored.dailyDose) changes.daily_dose = next.dailyDose;
   if (next.pausedOn !== stored.pausedOn) changes.paused_on = next.pausedOn;
+  if (next.schedule !== undefined && !sameColumns(next.schedule, stored.schedule)) {
+    Object.assign(changes, scheduleColumns(next.schedule));
+  }
   if (update.name !== undefined) changes.name = update.name;
   if (update.packageSize !== undefined) changes.package_size = update.packageSize;
 
-  const guarded = supabase
+  const expected = scheduleColumns(baseline.schedule);
+  let guarded = supabase
     .from("medications")
     .update(changes)
     .eq("id", baseline.medicationId)
     .eq("pills_counted", baseline.pillsCounted)
     .eq("counted_on", baseline.countedOn)
-    .eq("daily_dose", baseline.dailyDose);
-  const { data: updated, error: updateError } = await (
-    baseline.pausedOn === null
-      ? guarded.is("paused_on", null)
-      : guarded.eq("paused_on", baseline.pausedOn)
-  ).select("id");
+    .eq("daily_dose", baseline.dailyDose)
+    .eq("schedule_kind", expected.schedule_kind);
+  guarded =
+    baseline.pausedOn === null ? guarded.is("paused_on", null) : guarded.eq("paused_on", baseline.pausedOn);
+  guarded =
+    expected.interval_days === null
+      ? guarded.is("interval_days", null)
+      : guarded.eq("interval_days", expected.interval_days);
+  guarded =
+    expected.weekdays === null ? guarded.is("weekdays", null) : guarded.eq("weekdays", expected.weekdays);
+  guarded =
+    expected.schedule_anchor === null
+      ? guarded.is("schedule_anchor", null)
+      : guarded.eq("schedule_anchor", expected.schedule_anchor);
+  const { data: updated, error: updateError } = await guarded.select("id");
 
   if (updateError) {
     if (updateError.code === DAY_CHANGED_SQLSTATE) {
@@ -235,7 +295,11 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
 
 type StockUpdate = Omit<GuardedUpdate, "rebase"> & {
   validateTablets: (value: string) => string | undefined;
-  rebase: (stored: StockInput, today: string, tablets: number) => StockInput | { error: string };
+  rebase: (
+    stored: Required<StockInput>,
+    today: string,
+    tablets: number,
+  ) => StockInput | { error: string };
 };
 
 /** Restock and correction: validates `tablets`, then runs the guarded update. */
@@ -299,11 +363,13 @@ export async function correctPillCount(
 }
 
 /**
- * Edits name, package size and daily dose, rebased to today; the pause state is kept. In
- * `auto` pills mode the server works out pills left from the stored stock and its own
+ * Edits name, package size, dose and schedule, rebased to today; the pause state is kept.
+ * In `auto` pills mode the server works out pills left from the stored stock and its own
  * Warsaw date (the form's pre-filled number is never trusted); in `manual` mode the typed
- * number is saved as is. With the same dose and no typed count the stock is not rebased,
- * so a rename or package-size change keeps the stored count and its day.
+ * number is saved as is. With the same dose, the same schedule (an every-N-days next dose
+ * day on the stored cycle counts as the same) and no typed count the stock is not
+ * rebased, so a rename or package-size change keeps the stored count, its day and the
+ * stored schedule.
  */
 export async function editMedication(
   _prevState: MedicationFormState,
@@ -321,12 +387,13 @@ export async function editMedication(
     dailyDose: readField(formData, "dailyDose"),
     pillsMode,
     pillsLeft: readField(formData, "pillsLeft"),
+    ...readScheduleInput(formData),
   });
   if (!result.ok) {
     return { status: "error", fieldErrors: result.fieldErrors };
   }
 
-  const { name, packageSize, dailyDose, pillsLeft } = result.values;
+  const { name, packageSize, dailyDose, pillsLeft, schedule } = result.values;
   // A typed count may have been stepped from the day before's number (dialog open over
   // midnight), which would still hold yesterday's dose and push the date later.
   if (pillsMode === "manual" && readField(formData, "shownOn") !== todayInWarsaw()) {
@@ -335,7 +402,7 @@ export async function editMedication(
   }
   const outcome = await guardedUpdate(formData, {
     action: "editMedication",
-    rebase: (stored, today) => editStock(stored, today, { dailyDose, pillsLeft }),
+    rebase: (stored, today) => editStock(stored, today, { dailyDose, schedule, pillsLeft }),
     name,
     packageSize,
   });
@@ -363,7 +430,10 @@ export async function pauseMedication(
   return outcome.status === "invalid" ? { status: "error", message: GENERIC_ERROR } : outcome;
 }
 
-/** Resumes: the frozen count, counted today, so today is day 1 again. */
+/**
+ * Resumes: the frozen count, counted today, so today is day 1 again; an every-N-days
+ * schedule restarts today (its next dose day is written as today).
+ */
 export async function resumeMedication(
   _prevState: StockFormState,
   formData: FormData,

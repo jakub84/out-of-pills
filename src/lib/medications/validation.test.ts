@@ -10,6 +10,7 @@ import {
   validatePackageSize,
   validatePillsLeft,
   validateResultingCount,
+  validateSchedule,
 } from "@/lib/medications/validation";
 
 describe("parseAmount", () => {
@@ -131,7 +132,7 @@ describe("validateMedication", () => {
       }),
     ).toEqual({
       ok: true,
-      values: { name: "Bisocard 5 mg", packageSize: 30, pillsLeft: 18, dailyDose: 2 },
+      values: { name: "Bisocard 5 mg", packageSize: 30, pillsLeft: 18, dailyDose: 2, schedule: { kind: "daily" } },
     });
   });
 
@@ -152,7 +153,7 @@ describe("validateMedicationEdit", () => {
   it("returns trimmed name, numeric values and no pills left in auto mode", () => {
     expect(validateMedicationEdit({ ...valid, pillsMode: "auto", pillsLeft: "" })).toEqual({
       ok: true,
-      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: null },
+      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: null, schedule: { kind: "daily" } },
     });
   });
 
@@ -160,18 +161,18 @@ describe("validateMedicationEdit", () => {
     const result = validateMedicationEdit({ ...valid, pillsMode: "auto", pillsLeft: "abc" });
     expect(result).toEqual({
       ok: true,
-      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: null },
+      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: null, schedule: { kind: "daily" } },
     });
   });
 
   it("returns the typed pills left in manual mode, zero and halves included", () => {
     expect(validateMedicationEdit({ ...valid, pillsMode: "manual", pillsLeft: "12,5" })).toEqual({
       ok: true,
-      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: 12.5 },
+      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: 12.5, schedule: { kind: "daily" } },
     });
     expect(validateMedicationEdit({ ...valid, pillsMode: "manual", pillsLeft: "0" })).toEqual({
       ok: true,
-      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: 0 },
+      values: { name: "Bisocard 5 mg", packageSize: 30, dailyDose: 1.5, pillsLeft: 0, schedule: { kind: "daily" } },
     });
   });
 
@@ -201,5 +202,115 @@ describe("validateMedicationEdit", () => {
     expect(result.fieldErrors.packageSize).toBeDefined();
     expect(result.fieldErrors.dailyDose).toBeDefined();
     expect(result.fieldErrors.pillsLeft).toBeDefined();
+  });
+});
+
+describe("validateSchedule", () => {
+  const today = "2026-11-25"; // a Wednesday
+
+  it("treats a missing or empty kind as daily", () => {
+    expect(validateSchedule({}, today)).toEqual({ ok: true, schedule: { kind: "daily" } });
+    expect(validateSchedule({ scheduleKind: "" }, today)).toEqual({ ok: true, schedule: { kind: "daily" } });
+    expect(validateSchedule({ scheduleKind: "daily", everyDays: "abc" }, today)).toEqual({
+      ok: true,
+      schedule: { kind: "daily" },
+    });
+  });
+
+  it("accepts every 2 to 14 days with the next dose day from today to today + N - 1", () => {
+    expect(
+      validateSchedule({ scheduleKind: "interval", everyDays: "3", nextDoseDay: "2026-11-25" }, today),
+    ).toEqual({ ok: true, schedule: { kind: "interval", everyDays: 3, anchor: "2026-11-25" } });
+    expect(
+      validateSchedule({ scheduleKind: "interval", everyDays: "3", nextDoseDay: "2026-11-27" }, today),
+    ).toEqual({ ok: true, schedule: { kind: "interval", everyDays: 3, anchor: "2026-11-27" } });
+    expect(
+      validateSchedule({ scheduleKind: "interval", everyDays: "14", nextDoseDay: "2026-12-08" }, today).ok,
+    ).toBe(true);
+  });
+
+  it("rejects an every-N-days count outside 2 to 14 or not whole", () => {
+    for (const everyDays of ["", "1", "15", "2.5", "abc", "-3"]) {
+      expect(
+        validateSchedule({ scheduleKind: "interval", everyDays, nextDoseDay: today }, today),
+      ).toEqual({ ok: false, error: "Use a whole number of days from 2 to 14" });
+    }
+  });
+
+  it("rejects a next dose day before today, from today + N on, or malformed", () => {
+    for (const nextDoseDay of ["2026-11-24", "2026-11-28", "", "25.11.2026"]) {
+      expect(
+        validateSchedule({ scheduleKind: "interval", everyDays: "3", nextDoseDay }, today),
+      ).toEqual({ ok: false, error: "Choose the next dose day" });
+    }
+  });
+
+  it("accepts chosen weekdays and saves all seven as daily", () => {
+    expect(validateSchedule({ scheduleKind: "weekdays", weekdays: "9" }, today)).toEqual({
+      ok: true,
+      schedule: { kind: "weekdays", days: 9 },
+    });
+    expect(validateSchedule({ scheduleKind: "weekdays", weekdays: "127" }, today)).toEqual({
+      ok: true,
+      schedule: { kind: "daily" },
+    });
+  });
+
+  it("requires at least one valid weekday", () => {
+    for (const weekdays of ["", "0", "128", "1.5", "abc"]) {
+      expect(validateSchedule({ scheduleKind: "weekdays", weekdays }, today)).toEqual({
+        ok: false,
+        error: "Choose at least one day",
+      });
+    }
+  });
+
+  it("rejects an unknown kind", () => {
+    expect(validateSchedule({ scheduleKind: "monthly" }, today)).toEqual({
+      ok: false,
+      error: "Choose how often the tablets are taken",
+    });
+  });
+});
+
+describe("schedule in validateMedication and validateMedicationEdit", () => {
+  const today = "2026-11-25";
+  const add = { name: "Vitamin D", packageSize: "30", pillsLeft: "10", dailyDose: "1" };
+  const edit = { name: "Vitamin D", packageSize: "30", dailyDose: "1", pillsMode: "auto" as const, pillsLeft: "" };
+
+  it("returns the validated schedule", () => {
+    expect(validateMedication({ ...add, scheduleKind: "weekdays", weekdays: "9" }, today)).toEqual({
+      ok: true,
+      values: { name: "Vitamin D", packageSize: 30, pillsLeft: 10, dailyDose: 1, schedule: { kind: "weekdays", days: 9 } },
+    });
+    expect(
+      validateMedicationEdit({ ...edit, scheduleKind: "interval", everyDays: "2", nextDoseDay: "2026-11-26" }, today),
+    ).toEqual({
+      ok: true,
+      values: {
+        name: "Vitamin D",
+        packageSize: 30,
+        dailyDose: 1,
+        pillsLeft: null,
+        schedule: { kind: "interval", everyDays: 2, anchor: "2026-11-26" },
+      },
+    });
+  });
+
+  it("reports a schedule error under `schedule`", () => {
+    const added = validateMedication({ ...add, scheduleKind: "weekdays", weekdays: "0" }, today);
+    expect(added).toEqual({ ok: false, fieldErrors: expect.objectContaining({ schedule: "Choose at least one day" }) });
+    const edited = validateMedicationEdit({ ...edit, scheduleKind: "interval", everyDays: "20" }, today);
+    expect(edited).toEqual({
+      ok: false,
+      fieldErrors: expect.objectContaining({ schedule: "Use a whole number of days from 2 to 14" }),
+    });
+  });
+
+  it("asks for tablets per dose when the schedule is not daily", () => {
+    const daily = validateMedication({ ...add, dailyDose: "" }, today);
+    expect(daily.ok ? undefined : daily.fieldErrors.dailyDose).toBe("Enter how many tablets a day");
+    const weekly = validateMedication({ ...add, dailyDose: "", scheduleKind: "weekdays", weekdays: "1" }, today);
+    expect(weekly.ok ? undefined : weekly.fieldErrors.dailyDose).toBe("Enter how many tablets per dose");
   });
 });

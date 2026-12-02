@@ -4,6 +4,8 @@ import { cache } from "react";
 
 import { getCurrentUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
+import { scheduleFromColumns } from "./schedule-columns";
+import type { Schedule } from "./stock";
 
 export type Medication = {
   id: string;
@@ -11,8 +13,10 @@ export type Medication = {
   packageSize: number;
   /** Tablets counted, a multiple of 0.5. */
   pillsCounted: number;
-  /** Tablets per day, a positive multiple of 0.5. */
+  /** Tablets per dose day, a positive multiple of 0.5 (the name predates schedules). */
   dailyDose: number;
+  /** Dose days: daily, every N days, or chosen weekdays. */
+  schedule: Schedule;
   /** Calendar day of the count, `YYYY-MM-DD` (Europe/Warsaw). */
   countedOn: string;
   /** Day the medication was paused, `YYYY-MM-DD` (Europe/Warsaw); null when taken. */
@@ -29,10 +33,25 @@ type MedicationRow = {
   daily_dose: number;
   counted_on: string;
   paused_on: string | null;
+  schedule_kind: string;
+  interval_days: number | null;
+  weekdays: number | null;
+  schedule_anchor: string | null;
 };
+
+const MEDICATION_COLUMNS =
+  "id, name, package_size, pills_counted, daily_dose, counted_on, paused_on, schedule_kind, interval_days, weekdays, schedule_anchor";
 
 // PostgREST may return numeric columns as strings; normalise to numbers.
 function toMedication(row: MedicationRow): Medication {
+  const schedule = scheduleFromColumns({
+    schedule_kind: row.schedule_kind,
+    interval_days: row.interval_days === null ? null : Number(row.interval_days),
+    weekdays: row.weekdays === null ? null : Number(row.weekdays),
+    schedule_anchor: row.schedule_anchor,
+  });
+  // The database checks keep the columns consistent; anything else is a bug worth surfacing.
+  if (!schedule) throw new Error(`Medication ${row.id} has an invalid schedule`);
   return {
     id: row.id,
     name: row.name,
@@ -41,6 +60,7 @@ function toMedication(row: MedicationRow): Medication {
     dailyDose: Number(row.daily_dose),
     countedOn: row.counted_on,
     pausedOn: row.paused_on,
+    schedule,
   };
 }
 
@@ -55,7 +75,7 @@ export const listAllMedications = cache(async (): Promise<ProfileMedication[]> =
 
   const { data, error } = await supabase
     .from("medications")
-    .select("id, profile_id, name, package_size, pills_counted, daily_dose, counted_on, paused_on");
+    .select(`profile_id, ${MEDICATION_COLUMNS}` as const);
 
   if (error) throw new Error(`Failed to load medications: ${error.message}`);
 
@@ -74,7 +94,7 @@ export const listMedications = cache(
 
     const { data, error } = await supabase
       .from("medications")
-      .select("id, name, package_size, pills_counted, daily_dose, counted_on, paused_on")
+      .select(MEDICATION_COLUMNS)
       .eq("profile_id", profileId)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true });

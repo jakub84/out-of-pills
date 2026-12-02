@@ -397,21 +397,21 @@ Push to the cloud project before merging (AGENTS.md release order); never edit t
 
 #### Automated
 
-- [x] 2.1 `npx supabase db reset` applies all migrations cleanly
-- [x] 2.2 `npx supabase test db` passes, including `medications_schedule.test.sql`
-- [x] 2.3 `npm run db:types` regenerates the types and the file starts with `export type`
-- [x] 2.4 `npm run lint`, `npm test` and `npm run build` pass
+- [x] 2.1 `npx supabase db reset` applies all migrations cleanly — a71881f
+- [x] 2.2 `npx supabase test db` passes, including `medications_schedule.test.sql` — a71881f
+- [x] 2.3 `npm run db:types` regenerates the types and the file starts with `export type` — a71881f
+- [x] 2.4 `npm run lint`, `npm test` and `npm run build` pass — a71881f
 
 #### Manual
 
-- [x] 2.5 In local Studio, existing medications show `schedule_kind = daily` and RLS is still enabled on `medications` (checked with SQL: RLS on, default `daily`)
+- [x] 2.5 In local Studio, existing medications show `schedule_kind = daily` and RLS is still enabled on `medications` (checked with SQL: RLS on, default `daily`) — a71881f
 
 ### Phase 3: Server — data access, validation, actions
 
 #### Automated
 
-- [ ] 3.1 `npm test` passes, including the new validation cases
-- [ ] 3.2 `npm run lint` and `npm run build` pass
+- [x] 3.1 `npm test` passes, including the new validation cases
+- [x] 3.2 `npm run lint` and `npm run build` pass
 
 #### Manual
 

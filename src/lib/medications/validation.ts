@@ -4,6 +4,16 @@
  * `supabase/migrations/*_medications.sql`; safe to import from client components.
  */
 
+import {
+  ALL_WEEKDAYS,
+  INTERVAL_DAYS_MAX,
+  INTERVAL_DAYS_MIN,
+  daysBetween,
+  normalizeSchedule,
+  todayInWarsaw,
+  type Schedule,
+} from "./stock";
+
 export const MEDICATION_NAME_MAX_LENGTH = 80;
 export const PACKAGE_SIZE_MIN = 1;
 export const PACKAGE_SIZE_MAX = 1000;
@@ -13,11 +23,23 @@ export const DAILY_DOSE_MAX = 50;
 export const PACKAGE_AMOUNT_MIN = 0.5;
 export const PACKAGE_AMOUNT_MAX = 1000;
 
-export type MedicationField = "name" | "packageSize" | "pillsLeft" | "dailyDose";
+export type MedicationField = "name" | "packageSize" | "pillsLeft" | "dailyDose" | "schedule";
 export type MedicationFieldErrors = Partial<Record<MedicationField, string>>;
 
+/**
+ * Raw schedule fields from the form (strings). `scheduleKind` is `daily`, `interval` or
+ * `weekdays`; missing means daily. `everyDays` and `nextDoseDay` (`YYYY-MM-DD`) are read for
+ * `interval`, `weekdays` (the weekday bitmask, Mon = 1 … Sun = 64) for `weekdays`.
+ */
+export type ScheduleInput = {
+  scheduleKind?: string;
+  everyDays?: string;
+  nextDoseDay?: string;
+  weekdays?: string;
+};
+
 /** Raw form values, as typed (strings). */
-export type MedicationInput = Record<MedicationField, string>;
+export type MedicationInput = Record<Exclude<MedicationField, "schedule">, string> & ScheduleInput;
 
 /** Validated values, ready to insert. */
 export type MedicationValues = {
@@ -25,6 +47,7 @@ export type MedicationValues = {
   packageSize: number;
   pillsLeft: number;
   dailyDose: number;
+  schedule: Schedule;
 };
 
 // Digits with an optional decimal part; a comma is accepted as the decimal separator.
@@ -79,9 +102,14 @@ export function validatePillsLeft(value: string): string | undefined {
   return undefined;
 }
 
-/** Tablets per day: 0.5 to 50, whole or half tablets. */
-export function validateDailyDose(value: string): string | undefined {
-  if (!value.trim()) return "Enter how many tablets a day";
+/**
+ * Tablets per dose day: 0.5 to 50, whole or half tablets. `scheduleKind` only picks the
+ * wording: "a day" for daily (or missing), "per dose" otherwise.
+ */
+export function validateDailyDose(value: string, scheduleKind?: string): string | undefined {
+  if (!value.trim()) {
+    return isDailyKind(scheduleKind) ? "Enter how many tablets a day" : "Enter how many tablets per dose";
+  }
   const amount = parseAmount(value);
   if (amount === null || amount < DAILY_DOSE_MIN || amount > DAILY_DOSE_MAX) {
     return `Use a number from ${DAILY_DOSE_MIN} to ${DAILY_DOSE_MAX}`;
@@ -109,20 +137,80 @@ export function validateResultingCount(pillsCounted: number): string | undefined
   return undefined;
 }
 
+function isDailyKind(scheduleKind: string | undefined): boolean {
+  return scheduleKind === undefined || scheduleKind === "" || scheduleKind === "daily";
+}
+
+const WHOLE_NUMBER_PATTERN = /^\d+$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Validates the schedule fields against `today` (Warsaw, `YYYY-MM-DD`): either the
+ * schedule (all seven weekdays become daily) or the error to show under the schedule.
+ * The next dose day of an every-N-days schedule is one of today … today + N − 1.
+ */
+export function validateSchedule(
+  input: ScheduleInput,
+  today: string,
+): { ok: true; schedule: Schedule } | { ok: false; error: string } {
+  const kind = input.scheduleKind;
+  if (isDailyKind(kind)) return { ok: true, schedule: { kind: "daily" } };
+
+  if (kind === "interval") {
+    const everyDaysInput = (input.everyDays ?? "").trim();
+    const everyDays = WHOLE_NUMBER_PATTERN.test(everyDaysInput) ? Number(everyDaysInput) : NaN;
+    if (!(everyDays >= INTERVAL_DAYS_MIN && everyDays <= INTERVAL_DAYS_MAX)) {
+      return {
+        ok: false,
+        error: `Use a whole number of days from ${INTERVAL_DAYS_MIN} to ${INTERVAL_DAYS_MAX}`,
+      };
+    }
+    const nextDoseDay = (input.nextDoseDay ?? "").trim();
+    if (
+      !DATE_PATTERN.test(nextDoseDay) ||
+      daysBetween(today, nextDoseDay) < 0 ||
+      daysBetween(today, nextDoseDay) > everyDays - 1
+    ) {
+      return { ok: false, error: "Choose the next dose day" };
+    }
+    return { ok: true, schedule: { kind: "interval", everyDays, anchor: nextDoseDay } };
+  }
+
+  if (kind === "weekdays") {
+    const daysInput = (input.weekdays ?? "").trim();
+    const days = WHOLE_NUMBER_PATTERN.test(daysInput) ? Number(daysInput) : NaN;
+    if (!(days >= 1 && days <= ALL_WEEKDAYS)) {
+      return { ok: false, error: "Choose at least one day" };
+    }
+    return { ok: true, schedule: normalizeSchedule({ kind: "weekdays", days }) };
+  }
+
+  return { ok: false, error: "Choose how often the tablets are taken" };
+}
+
 /**
  * Validates all fields at once: either the field errors, or the parsed values.
- * The name is returned trimmed.
+ * The name is returned trimmed. `today` (Warsaw) bounds the next dose day.
  */
 export function validateMedication(
   input: MedicationInput,
+  today: string = todayInWarsaw(),
 ): { ok: true; values: MedicationValues } | { ok: false; fieldErrors: MedicationFieldErrors } {
+  const schedule = validateSchedule(input, today);
   const fieldErrors: MedicationFieldErrors = {
     name: validateMedicationName(input.name),
     packageSize: validatePackageSize(input.packageSize),
     pillsLeft: validatePillsLeft(input.pillsLeft),
-    dailyDose: validateDailyDose(input.dailyDose),
+    dailyDose: validateDailyDose(input.dailyDose, input.scheduleKind),
+    schedule: schedule.ok ? undefined : schedule.error,
   };
-  if (fieldErrors.name || fieldErrors.packageSize || fieldErrors.pillsLeft || fieldErrors.dailyDose) {
+  if (
+    !schedule.ok ||
+    fieldErrors.name ||
+    fieldErrors.packageSize ||
+    fieldErrors.pillsLeft ||
+    fieldErrors.dailyDose
+  ) {
     return { ok: false, fieldErrors };
   }
   return {
@@ -133,6 +221,7 @@ export function validateMedication(
       packageSize: parseAmount(input.packageSize) as number,
       pillsLeft: parseAmount(input.pillsLeft) as number,
       dailyDose: parseAmount(input.dailyDose) as number,
+      schedule: schedule.schedule,
     },
   };
 }
@@ -150,7 +239,7 @@ export type MedicationEditInput = {
   dailyDose: string;
   pillsMode: EditPillsMode;
   pillsLeft: string;
-};
+} & ScheduleInput;
 
 /** Validated edit values; `pillsLeft` is null in `auto` mode. */
 export type MedicationEditValues = {
@@ -158,24 +247,34 @@ export type MedicationEditValues = {
   packageSize: number;
   dailyDose: number;
   pillsLeft: number | null;
+  schedule: Schedule;
 };
 
 /**
  * Validates the edit form with the add-medication field rules: either the field errors,
  * or the parsed values. Pills left are checked only in `manual` mode. The name is
- * returned trimmed.
+ * returned trimmed. `today` (Warsaw) bounds the next dose day.
  */
 export function validateMedicationEdit(
   input: MedicationEditInput,
+  today: string = todayInWarsaw(),
 ): { ok: true; values: MedicationEditValues } | { ok: false; fieldErrors: MedicationFieldErrors } {
   const manual = input.pillsMode === "manual";
+  const schedule = validateSchedule(input, today);
   const fieldErrors: MedicationFieldErrors = {
     name: validateMedicationName(input.name),
     packageSize: validatePackageSize(input.packageSize),
     pillsLeft: manual ? validatePillsLeft(input.pillsLeft) : undefined,
-    dailyDose: validateDailyDose(input.dailyDose),
+    dailyDose: validateDailyDose(input.dailyDose, input.scheduleKind),
+    schedule: schedule.ok ? undefined : schedule.error,
   };
-  if (fieldErrors.name || fieldErrors.packageSize || fieldErrors.pillsLeft || fieldErrors.dailyDose) {
+  if (
+    !schedule.ok ||
+    fieldErrors.name ||
+    fieldErrors.packageSize ||
+    fieldErrors.pillsLeft ||
+    fieldErrors.dailyDose
+  ) {
     return { ok: false, fieldErrors };
   }
   return {
@@ -186,6 +285,7 @@ export function validateMedicationEdit(
       packageSize: parseAmount(input.packageSize) as number,
       dailyDose: parseAmount(input.dailyDose) as number,
       pillsLeft: manual ? (parseAmount(input.pillsLeft) as number) : null,
+      schedule: schedule.schedule,
     },
   };
 }

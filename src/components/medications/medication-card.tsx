@@ -1,7 +1,7 @@
 import { CirclePause } from "lucide-react";
 
 import { dateTileParts, formatShortDate, formatTablets } from "@/lib/medications/format";
-import type { Stock, StockItem, Urgency } from "@/lib/medications/stock";
+import type { Schedule, Stock, StockItem, Urgency } from "@/lib/medications/stock";
 import { cn } from "@/lib/utils";
 import { AddPackageDialog } from "./add-package-dialog";
 import { MedicationOptionsMenu } from "./medication-options-menu";
@@ -14,6 +14,7 @@ export type OverviewItem = StockItem & {
   pillsCounted: number;
   countedOn: string;
   pausedOn: string | null;
+  schedule: Schedule;
 };
 
 /** Bar segments in days (0–14, 15–30, 31–60); the fill stops at 60 days. */

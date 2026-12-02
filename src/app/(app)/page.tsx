@@ -67,6 +67,7 @@ async function SelectedProfile({ searchParams }: { searchParams: PageProps<"/">[
     pillsCounted: medication.pillsCounted,
     countedOn: medication.countedOn,
     pausedOn: medication.pausedOn,
+    schedule: medication.schedule,
     stock: computeStock(medication, today),
   }));
   // Each group comes back sorted by compareByRunOut, ran-out items first in red.
