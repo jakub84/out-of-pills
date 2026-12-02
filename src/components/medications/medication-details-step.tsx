@@ -24,6 +24,7 @@ import {
   packageSizeOf,
   type MedicationDraft,
 } from "./medication-draft";
+import { ScheduleFields, type ScheduleFieldIds } from "./schedule-fields";
 import { urgencyBgClass } from "./urgency";
 
 /** Element ids of the focusable fields, so the wizard can move focus to them. */
@@ -34,10 +35,13 @@ export type DetailsFieldIds = {
   pills: string;
   doseGroup: string;
   doseOther: string;
+  schedule: ScheduleFieldIds;
 };
 
 type MedicationDetailsStepProps = {
   draft: MedicationDraft;
+  /** Today in Warsaw (YYYY-MM-DD) from the server. */
+  today: string;
   input: MedicationInput;
   preview: Stock | null;
   errors: MedicationFieldErrors;
@@ -49,6 +53,7 @@ type MedicationDetailsStepProps = {
 /** Step 1 of the add-medication wizard (mock 177:601). */
 export function MedicationDetailsStep({
   draft,
+  today,
   input,
   preview,
   errors,
@@ -59,6 +64,7 @@ export function MedicationDetailsStep({
   const ids = useId();
   const id = (suffix: string) => `${ids}-${suffix}`;
   const packageSize = packageSizeOf(draft);
+  const doseLabel = draft.scheduleKind === "daily" ? "Tablets per day" : "Tablets per dose";
 
   function stepPills(delta: number) {
     const current = parseAmount(input.pillsLeft) ?? 0;
@@ -203,10 +209,19 @@ export function MedicationDetailsStep({
           </p>
         </div>
 
-        {/* Daily dose */}
+        {/* Schedule */}
+        <ScheduleFields
+          draft={draft}
+          today={today}
+          error={errors.schedule}
+          ids={fieldIds.schedule}
+          onChange={(patch) => onChange(patch, "schedule")}
+        />
+
+        {/* Dose */}
         <div className="flex flex-col gap-3">
           <p id={id("dose-label")} className="text-sm font-semibold text-foreground">
-            Tablets per day
+            {doseLabel}
           </p>
           <ChipGroup
             id={fieldIds.doseGroup}
@@ -220,7 +235,7 @@ export function MedicationDetailsStep({
           {draft.doseChoice === OTHER ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={fieldIds.doseOther} className="text-[13px] font-normal">
-                Tablets per day (halves allowed, e.g. 1.5)
+                {doseLabel} (halves allowed, e.g. 1.5)
               </Label>
               <Input
                 id={fieldIds.doseOther}
@@ -272,11 +287,11 @@ function StockPreview({ preview }: { preview: Stock | null }) {
               <span className="font-semibold">{formatShortDate(preview.runOutDate)}</span>
             </span>
           ) : (
-            <span>Not enough for a full day&apos;s dose</span>
+            <span>Not enough for a dose</span>
           )}
         </>
       ) : (
-        <span className="text-brand-subtle">Enter the stock and daily dose to see how long it lasts.</span>
+        <span className="text-brand-subtle">Enter the stock and dose to see how long it lasts.</span>
       )}
     </p>
   );

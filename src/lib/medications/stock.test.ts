@@ -9,10 +9,15 @@ import {
   daysBetween,
   editStock,
   groupByUrgency,
+  isDoseDay,
+  nextDoseDay,
+  normalizeSchedule,
   overallUrgency,
   pauseStock,
   resumeStock,
+  sameSchedule,
   todayInWarsaw,
+  type Schedule,
   type StockInput,
   type StockItem,
 } from "@/lib/medications/stock";
@@ -494,5 +499,235 @@ describe("paused items in groups and overall urgency", () => {
 
   it("overallUrgency is green when every item is paused", () => {
     expect(overallUrgency([pausedItem("Paused", "1", 0)])).toBe("green");
+  });
+});
+
+// November 2026: Mondays are the 2nd, 9th, 16th, 23rd and 30th; Thursdays the 5th, 12th, 19th, 26th.
+describe("dosage schedules", () => {
+  const MON_9 = "2026-11-09";
+  const everyTwoFrom9: Schedule = { kind: "interval", everyDays: 2, anchor: MON_9 };
+  const MON_THU = 1 | 8;
+  const tenEveryTwo: StockInput = {
+    pillsCounted: 10,
+    countedOn: MON_9,
+    dailyDose: 1,
+    pausedOn: null,
+    schedule: everyTwoFrom9,
+  };
+
+  describe("computeStock", () => {
+    it("every 2 days: 10 at 1 counted on a dose day lasts 10 doses, until the 27th (19 days)", () => {
+      expect(computeStock(tenEveryTwo, MON_9)).toEqual({
+        pillsLeft: 10,
+        daysLeft: 19,
+        runOutDate: "2026-11-27",
+        lastCoveredDay: null,
+        urgency: "yellow",
+      });
+    });
+
+    it("every 2 days, the next (non-dose) day: 9 left, still until the 27th", () => {
+      const stock = computeStock(tenEveryTwo, "2026-11-10");
+      expect(stock.pillsLeft).toBe(9);
+      expect(stock.daysLeft).toBe(18);
+      expect(stock.runOutDate).toBe("2026-11-27");
+    });
+
+    it("every 7 days with the first dose in the future consumes nothing before it", () => {
+      const input: StockInput = {
+        pillsCounted: 2,
+        countedOn: MON_9,
+        dailyDose: 1,
+        pausedOn: null,
+        schedule: { kind: "interval", everyDays: 7, anchor: "2026-11-12" },
+      };
+      const stock = computeStock(input, "2026-11-11");
+      expect(stock.pillsLeft).toBe(2);
+      expect(stock.runOutDate).toBe("2026-11-19");
+      expect(stock.daysLeft).toBe(9);
+      expect(stock.urgency).toBe("red");
+    });
+
+    it("Mon and Thu: 5 counted Mon 9th, on Fri 13th 3 left, last dose Mon 23rd", () => {
+      const input: StockInput = {
+        pillsCounted: 5,
+        countedOn: MON_9,
+        dailyDose: 1,
+        pausedOn: null,
+        schedule: { kind: "weekdays", days: MON_THU },
+      };
+      const stock = computeStock(input, "2026-11-13");
+      expect(stock.pillsLeft).toBe(3);
+      expect(stock.runOutDate).toBe("2026-11-23");
+      expect(stock.daysLeft).toBe(11);
+    });
+
+    it("Mon and Thu over three weeks: 10 counted Mon 2nd, on Mon 23rd 4 left, last dose Thu 3 Dec", () => {
+      const input: StockInput = {
+        pillsCounted: 10,
+        countedOn: "2026-11-02",
+        dailyDose: 1,
+        pausedOn: null,
+        schedule: { kind: "weekdays", days: MON_THU },
+      };
+      const stock = computeStock(input, "2026-11-23");
+      expect(stock.pillsLeft).toBe(4);
+      expect(stock.runOutDate).toBe("2026-12-03");
+      expect(stock.daysLeft).toBe(11);
+    });
+
+    it("ran out with 0 left even when the next dose is days away; last covered is the dose day", () => {
+      const input: StockInput = {
+        pillsCounted: 1,
+        countedOn: MON_9,
+        dailyDose: 1,
+        pausedOn: null,
+        schedule: { kind: "interval", everyDays: 7, anchor: MON_9 },
+      };
+      expect(computeStock(input, "2026-11-10")).toEqual({
+        pillsLeft: 0,
+        daysLeft: 0,
+        runOutDate: null,
+        lastCoveredDay: MON_9,
+        urgency: "ran-out",
+      });
+    });
+
+    it("paused every 3 days: 4 left last 10 days after resuming (cycle restarts that day)", () => {
+      const input: StockInput = {
+        pillsCounted: 4,
+        countedOn: MON_9,
+        dailyDose: 1,
+        pausedOn: MON_9,
+        schedule: { kind: "interval", everyDays: 3, anchor: "2026-11-01" },
+      };
+      const stock = computeStock(input, "2026-11-20");
+      expect(stock.daysLeft).toBe(10);
+      expect(stock.urgency).toBe("paused");
+    });
+
+    it("all seven weekdays behaves as daily", () => {
+      const base = { pillsCounted: 18, countedOn: NOV_5, dailyDose: 2, pausedOn: null };
+      expect(
+        computeStock({ ...base, schedule: { kind: "weekdays", days: 127 } }, "2026-11-07"),
+      ).toEqual(computeStock(base, "2026-11-07"));
+    });
+
+    it("rejects invalid schedules", () => {
+      const invalid: Schedule[] = [
+        { kind: "interval", everyDays: 1, anchor: MON_9 },
+        { kind: "interval", everyDays: 15, anchor: MON_9 },
+        { kind: "weekdays", days: 0 },
+        { kind: "weekdays", days: 128 },
+      ];
+      for (const schedule of invalid) {
+        expect(() => computeStock({ ...tenEveryTwo, schedule }, MON_9)).toThrow(RangeError);
+      }
+    });
+  });
+
+  describe("helpers", () => {
+    it("isDoseDay follows the interval phase and the weekday mask", () => {
+      expect(isDoseDay(everyTwoFrom9, "2026-11-11")).toBe(true);
+      expect(isDoseDay(everyTwoFrom9, "2026-11-12")).toBe(false);
+      expect(isDoseDay(everyTwoFrom9, "2026-11-07")).toBe(false);
+      expect(isDoseDay({ kind: "weekdays", days: MON_THU }, "2026-11-26")).toBe(true);
+      expect(isDoseDay({ kind: "weekdays", days: MON_THU }, "2026-11-25")).toBe(false);
+      expect(isDoseDay({ kind: "daily" }, "2026-11-25")).toBe(true);
+    });
+
+    it("sameSchedule treats anchors a multiple of N apart as the same schedule", () => {
+      expect(sameSchedule(everyTwoFrom9, { ...everyTwoFrom9, anchor: "2026-11-13" })).toBe(true);
+      expect(sameSchedule(everyTwoFrom9, { ...everyTwoFrom9, anchor: "2026-11-10" })).toBe(false);
+      expect(sameSchedule(everyTwoFrom9, { ...everyTwoFrom9, everyDays: 4 })).toBe(false);
+      expect(sameSchedule({ kind: "weekdays", days: 127 }, { kind: "daily" })).toBe(true);
+      expect(sameSchedule({ kind: "weekdays", days: 1 }, { kind: "weekdays", days: 8 })).toBe(false);
+    });
+
+    it("nextDoseDay crosses month ends and the DST change", () => {
+      const fortnightly: Schedule = { kind: "interval", everyDays: 14, anchor: "2026-11-20" };
+      expect(nextDoseDay(fortnightly, "2026-12-01")).toBe("2026-12-04");
+      // Clocks go back on Sun 25 Oct 2026.
+      expect(nextDoseDay({ kind: "weekdays", days: 64 }, "2026-10-19")).toBe("2026-10-25");
+      expect(nextDoseDay(everyTwoFrom9, "2026-11-01")).toBe(MON_9);
+    });
+
+    it("normalizeSchedule turns all seven weekdays into daily", () => {
+      expect(normalizeSchedule({ kind: "weekdays", days: 127 })).toEqual({ kind: "daily" });
+      expect(normalizeSchedule({ kind: "weekdays", days: 9 })).toEqual({ kind: "weekdays", days: 9 });
+    });
+  });
+
+  describe("rebases", () => {
+    // 18 at 2/day counted 5 Nov → 10 left on Mon 9 Nov.
+    const tenLeftAt2 = { pillsCounted: 18, countedOn: NOV_5, dailyDose: 2, pausedOn: null };
+
+    it("daily → every 2 days starting today keeps today's dose in the count: 10, last dose 17th", () => {
+      const next = editStock(tenLeftAt2, MON_9, {
+        dailyDose: 2,
+        schedule: everyTwoFrom9,
+        pillsLeft: null,
+      });
+      expect(next).toEqual({
+        pillsCounted: 10,
+        countedOn: MON_9,
+        dailyDose: 2,
+        pausedOn: null,
+        schedule: everyTwoFrom9,
+      });
+      expect(computeStock(next, MON_9).runOutDate).toBe("2026-11-17");
+    });
+
+    it("daily → every 2 days starting tomorrow takes today's daily dose first: 8, last dose 16th", () => {
+      const fromTomorrow: Schedule = { kind: "interval", everyDays: 2, anchor: "2026-11-10" };
+      const next = editStock(tenLeftAt2, MON_9, {
+        dailyDose: 2,
+        schedule: fromTomorrow,
+        pillsLeft: null,
+      });
+      expect(next.pillsCounted).toBe(8);
+      expect(computeStock(next, MON_9).runOutDate).toBe("2026-11-16");
+    });
+
+    it("an unchanged schedule (anchor shifted by N) and dose keeps the stock as stored", () => {
+      const shown: Schedule = { ...everyTwoFrom9, anchor: "2026-11-13" };
+      expect(
+        editStock(tenEveryTwo, "2026-11-12", { dailyDose: 1, schedule: shown, pillsLeft: null }),
+      ).toEqual(tenEveryTwo);
+    });
+
+    it("a dose change with the same schedule keeps the stored anchor", () => {
+      const shown: Schedule = { ...everyTwoFrom9, anchor: "2026-11-13" };
+      const next = editStock(tenEveryTwo, "2026-11-12", {
+        dailyDose: 2,
+        schedule: shown,
+        pillsLeft: null,
+      });
+      expect(next.schedule).toEqual(everyTwoFrom9);
+    });
+
+    it("pause on a non-dose day keeps the count; on a dose day takes the dose", () => {
+      expect(pauseStock(tenEveryTwo, "2026-11-10").pillsCounted).toBe(9);
+      expect(pauseStock(tenEveryTwo, "2026-11-11").pillsCounted).toBe(8);
+    });
+
+    it("resume restarts an every-N cycle from the resume day", () => {
+      const paused: StockInput = { ...tenEveryTwo, pillsCounted: 8, pausedOn: MON_9 };
+      expect(resumeStock(paused, "2026-11-20").schedule).toEqual({
+        ...everyTwoFrom9,
+        anchor: "2026-11-20",
+      });
+    });
+
+    it("restock and correction keep the schedule", () => {
+      expect(addPackage(tenEveryTwo, "2026-11-10", 30)).toEqual({
+        pillsCounted: 39,
+        countedOn: "2026-11-10",
+        dailyDose: 1,
+        pausedOn: null,
+        schedule: everyTwoFrom9,
+      });
+      expect(correctCount(tenEveryTwo, "2026-11-10", 4).schedule).toEqual(everyTwoFrom9);
+    });
   });
 });

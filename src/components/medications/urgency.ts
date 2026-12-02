@@ -37,7 +37,7 @@ export const urgencyTintClass: Record<Urgency, string> = {
 
 /** Short label of the urgency group (PRD FR-015 thresholds). */
 export const urgencyLabel: Record<Urgency, string> = {
-  "ran-out": "Not enough for a day",
+  "ran-out": "Not enough for a dose",
   red: "14 days or less",
   yellow: "30 days or less",
   green: "More than 30 days",

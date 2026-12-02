@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"medications": {
                   Row: {
-                    "counted_on": string,"created_at": string,"daily_dose": number,"id": string,"name": string,"package_size": number,"paused_on": string | null,"pills_counted": number,"profile_id": string
+                    "counted_on": string,"created_at": string,"daily_dose": number,"id": string,"interval_days": number | null,"name": string,"package_size": number,"paused_on": string | null,"pills_counted": number,"profile_id": string,"schedule_anchor": string | null,"schedule_kind": string,"weekdays": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "counted_on"?: string,"created_at"?: string,"daily_dose": number,"id"?: string,"name": string,"package_size": number,"paused_on"?: string | null,"pills_counted": number,"profile_id": string
+                    "counted_on"?: string,"created_at"?: string,"daily_dose": number,"id"?: string,"interval_days"?: number | null,"name": string,"package_size": number,"paused_on"?: string | null,"pills_counted": number,"profile_id": string,"schedule_anchor"?: string | null,"schedule_kind"?: string,"weekdays"?: number | null
                   }
                   Update: {
-                    "counted_on"?: string,"created_at"?: string,"daily_dose"?: number,"id"?: string,"name"?: string,"package_size"?: number,"paused_on"?: string | null,"pills_counted"?: number,"profile_id"?: string
+                    "counted_on"?: string,"created_at"?: string,"daily_dose"?: number,"id"?: string,"interval_days"?: number | null,"name"?: string,"package_size"?: number,"paused_on"?: string | null,"pills_counted"?: number,"profile_id"?: string,"schedule_anchor"?: string | null,"schedule_kind"?: string,"weekdays"?: number | null
                   }
                   Relationships: [
                     {

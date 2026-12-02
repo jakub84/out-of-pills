@@ -21,7 +21,7 @@ import { readField } from "@/lib/auth/validation";
 import { medicationUpdatedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
 import { editMedication } from "@/lib/medications/actions";
-import { formatTablets } from "@/lib/medications/format";
+import { formatDosage } from "@/lib/medications/format";
 import {
   initialMedicationFormState,
   type MedicationFormState,
@@ -33,13 +33,26 @@ import {
   validateDailyDose,
   validateMedicationEdit,
   validatePillsLeft,
+  validateSchedule,
   type EditPillsMode,
   type MedicationField,
   type MedicationFieldErrors,
 } from "@/lib/medications/validation";
 import { cn } from "@/lib/utils";
 import { ChipGroup, focusChipGroup } from "./chip-group";
-import { DOSE_CHIPS, DOSE_OPTIONS, OTHER, PACKAGE_CHIPS, PACKAGE_OPTIONS } from "./medication-draft";
+import {
+  DOSE_CHIPS,
+  DOSE_OPTIONS,
+  OTHER,
+  PACKAGE_CHIPS,
+  PACKAGE_OPTIONS,
+  changeSchedule,
+  chipChoice,
+  scheduleDraftFrom,
+  scheduleInputOf,
+  type ScheduleDraft,
+} from "./medication-draft";
+import { ScheduleFields, focusScheduleField, scheduleFieldIds } from "./schedule-fields";
 import {
   AmountStepper,
   BaselineFields,
@@ -50,10 +63,18 @@ import {
 } from "./stock-dialog-parts";
 
 /** Fields in the order they appear, for moving focus to the first error. */
-const FIELD_ORDER: MedicationField[] = ["name", "packageSize", "dailyDose", "pillsLeft"];
+const FIELD_ORDER: MedicationField[] = ["name", "packageSize", "schedule", "dailyDose", "pillsLeft"];
+
+const SCHEDULE_KEYS = [
+  "scheduleKind",
+  "everyChoice",
+  "everyOther",
+  "nextDoseOffset",
+  "weekdays",
+] as const satisfies readonly (keyof ScheduleDraft)[];
 
 /** What the edit form holds before saving. */
-type EditDraft = {
+type EditDraft = ScheduleDraft & {
   name: string;
   /** One of PACKAGE_CHIPS or OTHER. */
   packageChoice: string;
@@ -66,17 +87,12 @@ type EditDraft = {
   pillsManual: string;
 };
 
-/** The chip for a stored value, or "Other" with the value typed in. */
-function chipChoice(value: number, chips: readonly string[]) {
-  const text = String(value);
-  return chips.includes(text) ? { choice: text, other: "" } : { choice: OTHER, other: text };
-}
-
-/** The form pre-filled from a stored medication. */
-function draftFrom(medication: StockDialogMedication): EditDraft {
+/** The form pre-filled from a stored medication; `today` places the next dose day. */
+function draftFrom(medication: StockDialogMedication, today: string): EditDraft {
   const packageChip = chipChoice(medication.packageSize, PACKAGE_CHIPS);
   const doseChip = chipChoice(medication.dailyDose, DOSE_CHIPS);
   return {
+    ...scheduleDraftFrom(medication.schedule, today),
     name: medication.name,
     packageChoice: packageChip.choice,
     packageOther: packageChip.other,
@@ -96,19 +112,31 @@ function seedKey(medication: StockDialogMedication): string {
     medication.pillsCounted,
     medication.countedOn,
     medication.pausedOn ?? "",
+    JSON.stringify(medication.schedule),
   ].join("|");
 }
 
 /**
  * Moves the fields the user has not changed from `from` to `to`; edited fields are kept.
- * Pills left in manual mode count as edited.
+ * Pills left in manual mode count as edited; the schedule moves only as a whole.
  */
-function reseedDraft(draft: EditDraft, from: StockDialogMedication, to: StockDialogMedication): EditDraft {
-  const before = draftFrom(from);
-  const after = draftFrom(to);
+function reseedDraft(
+  draft: EditDraft,
+  from: StockDialogMedication,
+  to: StockDialogMedication,
+  today: string,
+): EditDraft {
+  const before = draftFrom(from, today);
+  const after = draftFrom(to, today);
   const untouched = (...keys: (keyof EditDraft)[]) => keys.every((key) => draft[key] === before[key]);
+  const scheduleOf = (source: EditDraft) =>
+    Object.fromEntries(SCHEDULE_KEYS.map((key) => [key, source[key]])) as Pick<
+      EditDraft,
+      (typeof SCHEDULE_KEYS)[number]
+    >;
   return {
     ...draft,
+    ...(untouched(...SCHEDULE_KEYS) ? scheduleOf(after) : {}),
     ...(untouched("name") ? { name: after.name } : {}),
     ...(untouched("packageChoice", "packageOther")
       ? { packageChoice: after.packageChoice, packageOther: after.packageOther }
@@ -161,28 +189,34 @@ function EditMedicationForm({
   // The stored values the form was filled from; they are sent back as the baseline, so a
   // save never pairs a fresh baseline with values chosen against an older one.
   const [seed, setSeed] = useState(medication);
-  const [draft, setDraft] = useState<EditDraft>(() => draftFrom(medication));
+  const [draft, setDraft] = useState<EditDraft>(() => draftFrom(medication, today));
   const [errors, setErrors] = useState<MedicationFieldErrors>({});
   const paused = seed.pausedOn !== null;
+  const scheduleIds = scheduleFieldIds(ids);
 
   const packageSize = draft.packageChoice === OTHER ? draft.packageOther : draft.packageChoice;
   const dailyDose = draft.doseChoice === OTHER ? draft.doseOther : draft.doseChoice;
+  const scheduleInput = scheduleInputOf(draft, today);
   const manual = draft.pillsMode === "manual";
+  const doseLabel = draft.scheduleKind === "daily" ? "Tablets per day" : "Tablets per dose";
 
-  // Previews only from valid numbers: editStock throws on non-half or out-of-range values.
+  // Previews only from valid values: editStock throws on non-half or out-of-range values.
   const dose = validateDailyDose(dailyDose) ? null : (parseAmount(dailyDose) as number);
+  const checkedSchedule = validateSchedule(scheduleInput, today);
+  const schedule = checkedSchedule.ok ? checkedSchedule.schedule : null;
   const typedPills =
     manual && !validatePillsLeft(draft.pillsManual) ? (parseAmount(draft.pillsManual) as number) : null;
-  // Untouched, pills left follow the dose like the server's auto mode; today's count otherwise.
+  // Untouched, pills left follow the dose and schedule like the server's auto mode; today's
+  // count otherwise.
   const autoPills =
-    dose === null
+    dose === null || schedule === null
       ? computeStock(seed, today).pillsLeft
-      : editStock(seed, today, { dailyDose: dose, pillsLeft: null }).pillsCounted;
+      : editStock(seed, today, { dailyDose: dose, schedule, pillsLeft: null }).pillsCounted;
   const pillsLeft = manual ? draft.pillsManual : String(autoPills);
   const preview =
-    dose === null || (manual && typedPills === null)
+    dose === null || schedule === null || (manual && typedPills === null)
       ? null
-      : computeStock(editStock(seed, today, { dailyDose: dose, pillsLeft: typedPills }), today);
+      : computeStock(editStock(seed, today, { dailyDose: dose, schedule, pillsLeft: typedPills }), today);
 
   function focusField(field: MedicationField) {
     switch (field) {
@@ -196,6 +230,9 @@ function EditMedicationForm({
       case "dailyDose":
         if (draft.doseChoice === OTHER) document.getElementById(id("dose-other"))?.focus();
         else focusChipGroup(id("dose"));
+        break;
+      case "schedule":
+        focusScheduleField(scheduleIds, draft);
         break;
       case "pillsLeft":
         pillsRef.current?.focus();
@@ -233,23 +270,27 @@ function EditMedicationForm({
   // closes, so nothing changes under it.
   if (state.status === "error" && seedKey(medication) !== seedKey(seed)) {
     setSeed(medication);
-    setDraft(reseedDraft(draft, seed, medication));
+    setDraft(reseedDraft(draft, seed, medication, today));
   }
 
   function change(patch: Partial<EditDraft>, field: MedicationField) {
-    setDraft((current) => ({ ...current, ...patch }));
+    setDraft((current) => (field === "schedule" ? changeSchedule(current, patch) : { ...current, ...patch }));
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
   /** Blocks the submit and points at the first invalid field. */
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const result = validateMedicationEdit({
-      name: draft.name,
-      packageSize,
-      dailyDose,
-      pillsMode: draft.pillsMode,
-      pillsLeft,
-    });
+    const result = validateMedicationEdit(
+      {
+        name: draft.name,
+        packageSize,
+        dailyDose,
+        pillsMode: draft.pillsMode,
+        pillsLeft,
+        ...scheduleInput,
+      },
+      today,
+    );
     if (!result.ok) {
       event.preventDefault();
       showErrors(result.fieldErrors);
@@ -262,13 +303,16 @@ function EditMedicationForm({
       <input type="hidden" name="packageSize" value={packageSize} />
       <input type="hidden" name="dailyDose" value={dailyDose} />
       <input type="hidden" name="pillsMode" value={draft.pillsMode} />
+      {Object.entries(scheduleInput).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       {/* The day the stepper's starting number was worked out for; a typed count is refused after midnight. */}
       <input type="hidden" name="shownOn" value={today} />
 
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal">Edit medication</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {seed.name} · {formatTablets(seed.dailyDose)} tabl. daily
+          {seed.name} · {formatDosage(seed.dailyDose, seed.schedule)}
           {paused ? " · Paused" : ""}
         </DialogDescription>
       </DialogHeader>
@@ -325,10 +369,19 @@ function EditMedicationForm({
         <FieldError id={id("package-error")} message={errors.packageSize} />
       </div>
 
-      {/* Daily dose */}
+      {/* Schedule */}
+      <ScheduleFields
+        draft={draft}
+        today={today}
+        error={errors.schedule}
+        ids={scheduleIds}
+        onChange={(patch) => change(patch, "schedule")}
+      />
+
+      {/* Dose */}
       <div className="flex flex-col gap-3">
         <p id={id("dose-label")} className="text-sm font-semibold text-foreground">
-          Tablets per day
+          {doseLabel}
         </p>
         <ChipGroup
           id={id("dose")}
@@ -342,7 +395,7 @@ function EditMedicationForm({
         {draft.doseChoice === OTHER ? (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={id("dose-other")} className="text-[13px] font-normal">
-              Tablets per day (halves allowed, e.g. 1.5)
+              {doseLabel} (halves allowed, e.g. 1.5)
             </Label>
             <Input
               id={id("dose-other")}
@@ -390,7 +443,7 @@ function EditMedicationForm({
           <StockLine label="After saving" stock={preview} showDot />
         ) : (
           <p className="text-sm text-brand-subtle">
-            Enter the daily dose and tablets left to see the result.
+            Enter the dose, how often and tablets left to see the result.
           </p>
         )}
       </div>

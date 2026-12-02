@@ -10,7 +10,8 @@ import { readField } from "@/lib/auth/validation";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
 import { formatDays, formatShortDate, formatTablets } from "@/lib/medications/format";
 import { initialStockFormState, type StockFormState } from "@/lib/medications/form-state";
-import type { Stock } from "@/lib/medications/stock";
+import { scheduleColumns } from "@/lib/medications/schedule-columns";
+import type { Schedule, Stock } from "@/lib/medications/stock";
 import { parseAmount } from "@/lib/medications/validation";
 import { cn } from "@/lib/utils";
 import { urgencyBgClass, urgencyTextClass, urgencyTintClass } from "./urgency";
@@ -27,6 +28,8 @@ export type StockDialogMedication = {
   countedOn: string;
   /** Stored pause day (null when taken); sent back as part of the expected baseline. */
   pausedOn: string | null;
+  /** Stored dose days; sent back as part of the expected baseline. */
+  schedule: Schedule;
 };
 
 export type StockDialogProps = {
@@ -115,6 +118,7 @@ export function useStockForm({
 
 /** The baseline the user was shown, so the action applies only to that one. */
 export function BaselineFields({ medication }: { medication: StockDialogMedication }) {
+  const schedule = scheduleColumns(medication.schedule);
   return (
     <>
       <input type="hidden" name="medicationId" value={medication.id} />
@@ -123,6 +127,11 @@ export function BaselineFields({ medication }: { medication: StockDialogMedicati
       <input type="hidden" name="expectedDailyDose" value={String(medication.dailyDose)} />
       {/* Empty when not paused. */}
       <input type="hidden" name="expectedPausedOn" value={medication.pausedOn ?? ""} />
+      {/* The stored schedule columns; the unused ones are empty. */}
+      <input type="hidden" name="expectedScheduleKind" value={schedule.schedule_kind} />
+      <input type="hidden" name="expectedIntervalDays" value={schedule.interval_days ?? ""} />
+      <input type="hidden" name="expectedWeekdays" value={schedule.weekdays ?? ""} />
+      <input type="hidden" name="expectedScheduleAnchor" value={schedule.schedule_anchor ?? ""} />
     </>
   );
 }
