@@ -385,9 +385,9 @@ Push to the cloud project before merging (AGENTS.md release order); never edit t
 
 #### Automated
 
-- [x] 1.1 New schedule tests were written first and failed before the implementation
-- [x] 1.2 `npm test` passes, including every pre-existing daily `stock.test.ts` case unchanged
-- [x] 1.3 `npm run lint` and `npm run build` pass
+- [x] 1.1 New schedule tests were written first and failed before the implementation — 337b1bf
+- [x] 1.2 `npm test` passes, including every pre-existing daily `stock.test.ts` case unchanged — 337b1bf
+- [x] 1.3 `npm run lint` and `npm run build` pass — 337b1bf
 
 #### Manual
 
@@ -397,14 +397,14 @@ Push to the cloud project before merging (AGENTS.md release order); never edit t
 
 #### Automated
 
-- [ ] 2.1 `npx supabase db reset` applies all migrations cleanly
-- [ ] 2.2 `npx supabase test db` passes, including `medications_schedule.test.sql`
-- [ ] 2.3 `npm run db:types` regenerates the types and the file starts with `export type`
-- [ ] 2.4 `npm run lint`, `npm test` and `npm run build` pass
+- [x] 2.1 `npx supabase db reset` applies all migrations cleanly
+- [x] 2.2 `npx supabase test db` passes, including `medications_schedule.test.sql`
+- [x] 2.3 `npm run db:types` regenerates the types and the file starts with `export type`
+- [x] 2.4 `npm run lint`, `npm test` and `npm run build` pass
 
 #### Manual
 
-- [ ] 2.5 In local Studio, existing medications show `schedule_kind = daily` and RLS is still enabled on `medications`
+- [x] 2.5 In local Studio, existing medications show `schedule_kind = daily` and RLS is still enabled on `medications` (checked with SQL: RLS on, default `daily`)
 
 ### Phase 3: Server — data access, validation, actions
 
