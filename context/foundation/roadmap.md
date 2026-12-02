@@ -155,7 +155,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Resolved: v1 supports every day, every N days (2–14) and chosen weekdays (#34).
 - **Risk:** Extends the run-out calculation with the most edge cases; sequenced after S-03 so the daily case is proven first.
-- **Status:** done (merged in #34; the manual checks in the plan were not run)
+- **Status:** done
 
 ### S-06: Restock and correct the pill count
 
@@ -274,3 +274,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **S-07: user can edit a medication (including its dosage) and pause / resume it; from that moment the calculation follows the new values, and a paused medication does not decrease.** — Archived 2026-11-20 → `context/archive/2026-11-20-edit-and-pause-medication/`. Lesson: —.
 - **S-08: user can rename a profile, change or remove its avatar, delete a profile together with its medications, and delete a single medication — each deletion after a confirmation.** — Archived 2026-11-23 → `context/archive/2026-11-20-rename-and-delete/`. Lesson: —.
 - **S-09: user can see, on the profile list, a red marker on each profile with a medication running out (red or ran out), so an urgent medication in another profile is not missed.** — Archived 2026-11-23 → `context/archive/2026-11-23-profile-urgency-marker/`. Lesson: —.
+- **S-05: user can define a medication's dosage as an irregular schedule (e.g. every other day, once a week) and the run-out date follows that schedule.** — Archived 2026-12-02 → `context/archive/2026-11-23-irregular-dosage/`. Lesson: the plan's manual checks were deferred and not run before merging #34.
