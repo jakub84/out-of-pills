@@ -435,4 +435,4 @@ No database changes. The signed-in app changes only structurally in Phase 1.
 - [x] 3.7 The browser network panel shows no requests to Supabase while using `/demo` — 958ec59
 - [x] 3.8 Signed in, `/demo` opens the demo and the real app still shows the account's own data — 958ec59
 - [x] 3.9 Demo works at phone width (sidebar as sheet, banner readable) and with keyboard only — 958ec59
-- [ ] 3.10 On the Vercel preview, the demo works the same signed out
+- [x] 3.10 On the Vercel preview, the demo works the same signed out
