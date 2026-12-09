@@ -17,10 +17,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useWorkspaceActions } from "@/components/workspace/workspace-provider";
 import { readField } from "@/lib/auth/validation";
 import { medicationUpdatedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
-import { editMedication } from "@/lib/medications/actions";
 import { formatDosage } from "@/lib/medications/format";
 import {
   initialMedicationFormState,
@@ -183,6 +183,7 @@ function EditMedicationForm({
   guardSave,
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
+  const { editMedication } = useWorkspaceActions();
   const ids = useId();
   const id = (suffix: string) => `${ids}-${suffix}`;
   const pillsRef = useRef<HTMLInputElement>(null);

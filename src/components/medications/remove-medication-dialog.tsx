@@ -15,9 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useWorkspaceActions } from "@/components/workspace/workspace-provider";
 import { medicationRemovedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
-import { removeMedication } from "@/lib/medications/actions";
 import { initialStockFormState, type StockFormState } from "@/lib/medications/form-state";
 import type { StockDialogMedication } from "./stock-dialog-parts";
 
@@ -61,6 +61,7 @@ function RemoveMedicationForm({
   guardSave: GuardSave;
   onSaved: () => void;
 }) {
+  const { removeMedication } = useWorkspaceActions();
   // Frozen once the removal succeeds, so the dialog keeps the name it opened with while it
   // closes, even if the card re-renders before it unmounts.
   const [frozen, setFrozen] = useState<RemoveDialogMedication | null>(null);

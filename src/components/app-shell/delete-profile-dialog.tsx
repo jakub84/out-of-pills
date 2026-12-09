@@ -17,11 +17,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSidebar } from "@/components/ui/sidebar";
+import { useWorkspaceActions, useWorkspacePaths } from "@/components/workspace/workspace-provider";
 import { profileDeletedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
-import { deleteProfile } from "@/lib/profiles/actions";
 import { initialProfileFormState, type ProfileFormState } from "@/lib/profiles/form-state";
-import type { ProfileNavItem } from "./profile-nav";
+import type { ProfileNavItem } from "@/lib/profiles/nav-items";
 
 type DeleteDialogProfile = Pick<ProfileNavItem, "id" | "name" | "medicationCount">;
 
@@ -72,6 +72,8 @@ function DeleteProfileForm({
   onSaved: () => void;
 }) {
   const { navigate } = useNavigationPending();
+  const { deleteProfile } = useWorkspaceActions();
+  const paths = useWorkspacePaths();
   const { setOpenMobile } = useSidebar();
   // Frozen once the deletion succeeds, so the dialog keeps the name it opened with while it
   // closes, even if the sidebar re-renders before it unmounts.
@@ -92,9 +94,9 @@ function DeleteProfileForm({
         onSaved();
         // On phones the sidebar is a sheet: close it along with the dialog.
         setOpenMobile(false);
-        // Leaves `?profile=<id>` or the edit page: `/` shows the oldest remaining profile,
+        // Leaves `?profile=<id>` or the edit page: home shows the oldest remaining profile,
         // or sends the caregiver to onboarding when none remain.
-        navigate("/");
+        navigate(paths.home);
       }
       return result;
     },

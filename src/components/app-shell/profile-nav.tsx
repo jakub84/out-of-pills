@@ -11,36 +11,14 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import type { AvatarColor, ProfileAvatar as ProfileAvatarId } from "@/lib/profiles/validation";
+import { useWorkspacePaths } from "@/components/workspace/workspace-provider";
+import type { ProfileNavItem } from "@/lib/profiles/nav-items";
 import { ProfileOptionsMenu } from "./profile-options-menu";
 
-export type ProfileNavItem = {
-  id: string;
-  name: string;
-  initial: string;
-  avatarColor: AvatarColor;
-  avatar: ProfileAvatarId | null;
-  /** At least one medication is red or has run out. */
-  runningOut: boolean;
-  /** How many medications the profile has; `null` when they failed to load. */
-  medicationCount: number | null;
-};
-
-/** The profile id in `/profiles/<id>/edit`, or `null` for any other path. */
-function editedProfileId(pathname: string): string | null {
-  const match = /^\/profiles\/([^/]+)\/edit$/.exec(pathname);
-  if (!match) return null;
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return null;
-  }
-}
-
 /**
- * Profile rows plus "+ Add new". The selection mirrors the main page: on `/` it is the
- * `?profile=` id when it is one of these profiles, else the oldest; on `/profiles/<id>/edit`
- * it is that profile; elsewhere none. The selected row shows the "⋯" options menu.
+ * Profile rows plus "+ Add new", with hrefs under the workspace's base path. The selection
+ * mirrors the main page: on home it is the `?profile=` id when it is one of these profiles,
+ * else the oldest; on `<base>/profiles/<id>/edit` it is that profile; elsewhere none. The selected row shows the "⋯" options menu.
  * During navigation it follows the destination, so the click shows straight away.
  * Uses `useSearchParams()`: render it inside `<Suspense>`.
  */
@@ -49,19 +27,20 @@ export function ProfileNav({ profiles }: { profiles: ProfileNavItem[] }) {
   const currentSearchParams = useSearchParams();
   const { pendingHref } = useNavigationPending();
   const { setOpenMobile } = useSidebar();
+  const paths = useWorkspacePaths();
 
   // The base only lets URL parse a relative href; it is never used.
   const destination = pendingHref ? new URL(pendingHref, "http://localhost") : null;
   const pathname = destination?.pathname ?? currentPathname;
   const searchParams = destination?.searchParams ?? currentSearchParams;
 
-  const onProfilePage = pathname === "/";
+  const onProfilePage = pathname === paths.home;
   const requested = searchParams.get("profile");
-  const editedId = editedProfileId(pathname);
+  const editedId = paths.editedProfileId(pathname);
   const selectedId = onProfilePage
     ? (profiles.find((profile) => profile.id === requested) ?? profiles[0])?.id
     : profiles.find((profile) => profile.id === editedId)?.id;
-  const onAddPage = pathname === "/profiles/new";
+  const onAddPage = pathname === paths.newProfile;
 
   // On phones the sidebar is a sheet: close it once a destination is chosen.
   const closeSheet = () => setOpenMobile(false);
@@ -83,7 +62,7 @@ export function ProfileNav({ profiles }: { profiles: ProfileNavItem[] }) {
               className="group-has-data-[sidebar=menu-action]/menu-item:pr-12"
             >
               <PendingLink
-                href={`/?profile=${encodeURIComponent(profile.id)}`}
+                href={paths.profile(profile.id)}
                 trackPending={!current}
                 aria-current={current ? "page" : undefined}
                 onClick={closeSheet}
@@ -118,7 +97,7 @@ export function ProfileNav({ profiles }: { profiles: ProfileNavItem[] }) {
       <SidebarMenuItem className="mt-4">
         <SidebarMenuButton asChild size="row" isActive={onAddPage} tooltip="Add new">
           <PendingLink
-            href="/profiles/new"
+            href={paths.newProfile}
             trackPending={!onAddPage}
             aria-current={onAddPage ? "page" : undefined}
             onClick={closeSheet}

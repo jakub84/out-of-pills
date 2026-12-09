@@ -52,6 +52,11 @@ export function profileDeletedMessage(name: string): string {
   return `Profile ${name} deleted`;
 }
 
+/** Reset demo brought the sample profiles and medications back. */
+export function demoResetMessage(): string {
+  return "Demo reset to the sample data";
+}
+
 export function passwordChangedMessage(): string {
   return "Password changed";
 }

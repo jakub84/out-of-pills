@@ -9,6 +9,9 @@ const PUBLIC_AUTH_PATHS = ["/sign-in", "/sign-up", "/forgot-password"];
 /** Paths that always pass through, regardless of session. */
 const PASS_THROUGH_PATHS = ["/auth/confirm", "/auth/sign-out"];
 
+/** Public pages, open signed in or out; the demo keeps its data in the browser tab. */
+const PUBLIC_PATHS = ["/demo"];
+
 function matches(pathname: string, paths: string[]) {
   return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
@@ -52,7 +55,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   const { pathname } = request.nextUrl;
 
-  if (matches(pathname, PASS_THROUGH_PATHS)) {
+  if (matches(pathname, PASS_THROUGH_PATHS) || matches(pathname, PUBLIC_PATHS)) {
     return response;
   }
 

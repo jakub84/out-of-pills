@@ -16,6 +16,11 @@ export default function SignUpPage() {
           Log in
         </Link>
       </p>
+      <p className="-mt-3 text-center text-sm text-muted-foreground">
+        <Link href="/demo" className={linkClass}>
+          Try without signing in
+        </Link>
+      </p>
     </div>
   );
 }

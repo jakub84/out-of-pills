@@ -23,6 +23,11 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           Sign up
         </Link>
       </p>
+      <p className="text-center text-sm text-muted-foreground">
+        <Link href="/demo" className={linkClass}>
+          Try without signing in
+        </Link>
+      </p>
     </div>
   );
 }

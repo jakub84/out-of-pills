@@ -5,6 +5,46 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Shared components reach data changes only through the workspace context, so the demo
+    // can never call a server action through a dialog.
+    files: ["src/components/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/*/actions"],
+              message: "Use useWorkspaceActions() from the workspace context instead.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Demo mode never writes to Supabase (AGENTS.md): demo code cannot import a Supabase client,
+    // the data access layer or the server actions. Overrides the rule above for src/components/demo.
+    files: ["src/lib/demo/**", "src/components/demo/**", "src/app/demo/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/supabase/*", "@supabase/*"],
+              message: "Demo mode never talks to Supabase; keep demo data in the demo store.",
+            },
+            {
+              group: ["@/lib/*/actions", "@/lib/*/dal"],
+              message: "Demo mode uses the demo mutations and state, not the server actions or the DAL.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

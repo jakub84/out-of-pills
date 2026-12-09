@@ -15,8 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { useWorkspaceActions } from "@/components/workspace/workspace-provider";
 import { countCorrectedMessage } from "@/lib/feedback/messages";
-import { correctPillCount } from "@/lib/medications/actions";
 import { formatDosage, formatTablets } from "@/lib/medications/format";
 import { computeStock, correctCount } from "@/lib/medications/stock";
 import { PILLS_LEFT_MAX, parseAmount, validatePillsLeft } from "@/lib/medications/validation";
@@ -65,6 +65,7 @@ function CorrectCountForm({
   guardSave,
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
+  const { correctPillCount } = useWorkspaceActions();
   const id = useId();
   const paused = medication.pausedOn !== null;
   // While paused this is the frozen count; the correction keeps the pause.
