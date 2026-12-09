@@ -411,28 +411,28 @@ No database changes. The signed-in app changes only structurally in Phase 1.
 
 #### Automated
 
-- [x] 2.1 New sample-data, mutation and storage tests were written first and failed before the implementation
-- [x] 2.2 `npm test` passes
-- [x] 2.3 `npm run lint` and `npm run build` pass
+- [x] 2.1 New sample-data, mutation and storage tests were written first and failed before the implementation — a6637ae
+- [x] 2.2 `npm test` passes — a6637ae
+- [x] 2.3 `npm run lint` and `npm run build` pass — a6637ae
 
 #### Manual
 
-- [x] 2.4 Sample data reviewed: the names, schedules and counts read naturally and cover every state listed above
+- [x] 2.4 Sample data reviewed: the names, schedules and counts read naturally and cover every state listed above — a6637ae
 
 ### Phase 3: Demo routes, shell and entry
 
 #### Automated
 
-- [ ] 3.1 `npm test` passes
-- [ ] 3.2 `npm run lint` and `npm run build` pass
+- [x] 3.1 `npm test` passes
+- [x] 3.2 `npm run lint` and `npm run build` pass
 
 #### Manual
 
-- [ ] 3.3 Signed out, "Try without signing in" on sign-in and sign-up opens `/demo` with the banner and three profiles; Mom and Dad show the red dot
-- [ ] 3.4 Every medication action and create / rename / change avatar / delete profile work in the demo, with the usual toasts and inline errors
-- [ ] 3.5 A reload keeps the edits; Reset demo restores the sample data; closing the tab and opening `/demo` again starts fresh
-- [ ] 3.6 Create account clears the demo and opens `/sign-up`
-- [ ] 3.7 The browser network panel shows no requests to Supabase while using `/demo`
-- [ ] 3.8 Signed in, `/demo` opens the demo and the real app still shows the account's own data
-- [ ] 3.9 Demo works at phone width (sidebar as sheet, banner readable) and with keyboard only
+- [x] 3.3 Signed out, "Try without signing in" on sign-in and sign-up opens `/demo` with the banner and three profiles; Mom and Dad show the red dot
+- [x] 3.4 Every medication action and create / rename / change avatar / delete profile work in the demo, with the usual toasts and inline errors
+- [x] 3.5 A reload keeps the edits; Reset demo restores the sample data; closing the tab and opening `/demo` again starts fresh
+- [x] 3.6 Create account clears the demo and opens `/sign-up`
+- [x] 3.7 The browser network panel shows no requests to Supabase while using `/demo`
+- [x] 3.8 Signed in, `/demo` opens the demo and the real app still shows the account's own data
+- [x] 3.9 Demo works at phone width (sidebar as sheet, banner readable) and with keyboard only
 - [ ] 3.10 On the Vercel preview, the demo works the same signed out
