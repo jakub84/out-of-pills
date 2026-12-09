@@ -1,10 +1,10 @@
 ---
 change_id: demo-mode
 title: Demo mode
-status: implementing
+status: archived
 created: 2026-12-02
 updated: 2026-12-09
-archived_at: null
+archived_at: 2026-12-09T19:07:23Z
 ---
 
 ## Notes
