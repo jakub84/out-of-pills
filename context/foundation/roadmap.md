@@ -3,7 +3,7 @@ project: Out of Pills
 version: 1
 status: draft
 created: 2026-11-04
-updated: 2026-12-02
+updated: 2026-12-09
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -51,7 +51,7 @@ People taking many medications only notice they are running out when a medicatio
 | S-07 | edit-and-pause-medication  | edit a medication's dosage and pause / resume it, with the calculation following from that moment | S-03                 | FR-010, FR-012                 | done |
 | S-08 | rename-and-delete          | rename profiles, change their avatar, and delete profiles and medications after a confirmation | S-02, S-03, S-11          | FR-004, FR-005, FR-013, FR-022 | done |
 | S-09 | profile-urgency-marker     | see on the profile list which profiles have a medication running out (red marker)  | S-02, S-03                        | FR-019                         | done |
-| S-10 | demo-mode                  | try the app without signing in on pre-filled sample data that is never persisted     | S-05, S-06, S-07, S-08, S-09, S-11 | FR-020                        | in-progress |
+| S-10 | demo-mode                  | try the app without signing in on pre-filled sample data that is never persisted     | S-05, S-06, S-07, S-08, S-09, S-11 | FR-020                        | done |
 | S-11 | profile-avatars            | optionally choose a ready-made avatar, matching the profile type, when creating a profile | S-02                         | FR-021                         | done |
 
 ## Streams
@@ -216,7 +216,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - When does demo data reset — on leaving the page, on a timer, or both? — Owner: user. Block: no.
 - **Risk:** Sequenced last so the demo mirrors the complete feature set in one pass; it must never write to the database (hard rule), which is the main thing to verify.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-11: Choose an avatar when creating a profile
 
@@ -275,3 +275,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **S-08: user can rename a profile, change or remove its avatar, delete a profile together with its medications, and delete a single medication — each deletion after a confirmation.** — Archived 2026-11-23 → `context/archive/2026-11-20-rename-and-delete/`. Lesson: —.
 - **S-09: user can see, on the profile list, a red marker on each profile with a medication running out (red or ran out), so an urgent medication in another profile is not missed.** — Archived 2026-11-23 → `context/archive/2026-11-23-profile-urgency-marker/`. Lesson: —.
 - **S-05: user can define a medication's dosage as an irregular schedule (e.g. every other day, once a week) and the run-out date follows that schedule.** — Archived 2026-12-02 → `context/archive/2026-11-23-irregular-dosage/`. Lesson: the plan's manual checks were deferred and not run before merging #34.
+- **S-10: visitor can open "Try without signing in", click through pre-filled sample profiles and medications and edit them, with a clear test-mode label; nothing is persisted or visible to other users.** — Archived 2026-12-09 → `context/archive/2026-12-02-demo-mode/`. Lesson: —.
