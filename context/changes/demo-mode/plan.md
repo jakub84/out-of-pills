@@ -398,26 +398,26 @@ No database changes. The signed-in app changes only structurally in Phase 1.
 
 #### Automated
 
-- [x] 1.1 `npm test` passes, including the new `workspacePaths` and `buildProfileNavItems` tests
-- [x] 1.2 `npm run lint` and `npm run build` pass
-- [x] 1.3 No file under `src/components/` imports `@/lib/*/actions` (enforced by lint)
+- [x] 1.1 `npm test` passes, including the new `workspacePaths` and `buildProfileNavItems` tests — 06adcab
+- [x] 1.2 `npm run lint` and `npm run build` pass — 06adcab
+- [x] 1.3 No file under `src/components/` imports `@/lib/*/actions` (enforced by lint) — 06adcab
 
 #### Manual
 
-- [x] 1.4 Signed in, switching profiles, adding / editing / restocking / correcting / pausing / removing a medication, and creating / editing / deleting a profile behave exactly as before
-- [x] 1.5 Onboarding still creates the first profile and lands on it
+- [x] 1.4 Signed in, switching profiles, adding / editing / restocking / correcting / pausing / removing a medication, and creating / editing / deleting a profile behave exactly as before — 06adcab
+- [x] 1.5 Onboarding still creates the first profile and lands on it — 06adcab
 
 ### Phase 2: Demo store (test-first)
 
 #### Automated
 
-- [ ] 2.1 New sample-data, mutation and storage tests were written first and failed before the implementation
-- [ ] 2.2 `npm test` passes
-- [ ] 2.3 `npm run lint` and `npm run build` pass
+- [x] 2.1 New sample-data, mutation and storage tests were written first and failed before the implementation
+- [x] 2.2 `npm test` passes
+- [x] 2.3 `npm run lint` and `npm run build` pass
 
 #### Manual
 
-- [ ] 2.4 Sample data reviewed: the names, schedules and counts read naturally and cover every state listed above
+- [x] 2.4 Sample data reviewed: the names, schedules and counts read naturally and cover every state listed above
 
 ### Phase 3: Demo routes, shell and entry
 

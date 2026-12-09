@@ -3,7 +3,7 @@ change_id: demo-mode
 title: Demo mode
 status: implementing
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-09
 archived_at: null
 ---
 

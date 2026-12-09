@@ -23,6 +23,28 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // Demo mode never writes to Supabase (AGENTS.md): demo code cannot import a Supabase client,
+    // the data access layer or the server actions. Overrides the rule above for src/components/demo.
+    files: ["src/lib/demo/**", "src/components/demo/**", "src/app/demo/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/supabase/*", "@supabase/*"],
+              message: "Demo mode never talks to Supabase; keep demo data in the demo store.",
+            },
+            {
+              group: ["@/lib/*/actions", "@/lib/*/dal"],
+              message: "Demo mode uses the demo mutations and state, not the server actions or the DAL.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

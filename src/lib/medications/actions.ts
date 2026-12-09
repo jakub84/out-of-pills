@@ -9,6 +9,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { MedicationFormState, StockFormState } from "./form-state";
 import { sameColumns, scheduleColumns, scheduleFromColumns } from "./schedule-columns";
 import {
+  DAY_CHANGED_ERROR,
+  GENERIC_ERROR,
+  STALE_ERROR,
+  UUID_PATTERN,
+  matchesBaseline,
+  readBaseline,
+  readScheduleInput,
+} from "./stock-form";
+import {
   addPackage as addPackageToStock,
   correctCount,
   editStock,
@@ -27,17 +36,11 @@ import {
   validateResultingCount,
 } from "./validation";
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
-const STALE_ERROR = "The stock just changed — check the numbers and try again.";
-const DAY_CHANGED_ERROR = "The day just changed — check the numbers and try again.";
-
 // Raised by the medications_stock_counted_today trigger when counted_on (or a new
 // paused_on) is not today (Warsaw) while the stock, dose, pause state or schedule
 // changes, and by medications_schedule_anchor_window when a new or changed next dose
 // day is outside today … today + N − 1.
 const DAY_CHANGED_SQLSTATE = "OP001";
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Adds a medication to a profile the caller belongs to. `counted_on` is stamped by the
@@ -88,60 +91,6 @@ export async function addMedication(
   // Refresh the main screen so the new medication shows without a reload.
   revalidatePath("/", "layout");
   return { status: "success" };
-}
-
-/** The schedule fields of the add and edit forms, as typed. */
-function readScheduleInput(formData: FormData) {
-  return {
-    scheduleKind: readField(formData, "scheduleKind"),
-    everyDays: readField(formData, "everyDays"),
-    nextDoseDay: readField(formData, "nextDoseDay"),
-    weekdays: readField(formData, "weekdays"),
-  };
-}
-
-/** The stored state the user was shown, sent back by the form's hidden baseline fields. */
-type Baseline = Required<StockInput> & { medicationId: string };
-
-function isHalfStep(amount: number): boolean {
-  return Number.isInteger(amount * 2);
-}
-
-/** A whole number from a hidden field; null when empty, NaN when malformed. */
-function optionalWholeNumber(value: string): number | null {
-  if (value === "") return null;
-  return /^\d+$/.test(value) ? Number(value) : NaN;
-}
-
-/** Reads the hidden baseline fields; null when any is missing or malformed. */
-function readBaseline(formData: FormData): Baseline | null {
-  const medicationId = readField(formData, "medicationId");
-  const pillsCounted = parseAmount(readField(formData, "expectedPillsCounted"));
-  const countedOn = readField(formData, "expectedCountedOn");
-  const dailyDose = parseAmount(readField(formData, "expectedDailyDose"));
-  // Empty when the medication was shown as not paused.
-  const pausedOn = readField(formData, "expectedPausedOn");
-  // The schedule columns as shown; the unused ones are empty.
-  const schedule = scheduleFromColumns({
-    schedule_kind: readField(formData, "expectedScheduleKind"),
-    interval_days: optionalWholeNumber(readField(formData, "expectedIntervalDays")),
-    weekdays: optionalWholeNumber(readField(formData, "expectedWeekdays")),
-    schedule_anchor: readField(formData, "expectedScheduleAnchor") || null,
-  });
-  if (
-    !UUID_PATTERN.test(medicationId) ||
-    pillsCounted === null ||
-    !isHalfStep(pillsCounted) ||
-    !DATE_PATTERN.test(countedOn) ||
-    dailyDose === null ||
-    dailyDose <= 0 ||
-    !isHalfStep(dailyDose) ||
-    (pausedOn !== "" && !DATE_PATTERN.test(pausedOn)) ||
-    schedule === null
-  ) {
-    return null;
-  }
-  return { medicationId, pillsCounted, countedOn, dailyDose, pausedOn: pausedOn || null, schedule };
 }
 
 type GuardedUpdate = {
@@ -214,13 +163,7 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
     pausedOn: row.paused_on,
     schedule: storedSchedule,
   };
-  if (
-    stored.pillsCounted !== baseline.pillsCounted ||
-    stored.countedOn !== baseline.countedOn ||
-    stored.dailyDose !== baseline.dailyDose ||
-    stored.pausedOn !== baseline.pausedOn ||
-    !sameColumns(stored.schedule, baseline.schedule)
-  ) {
+  if (!matchesBaseline(stored, baseline)) {
     revalidatePath("/", "layout");
     return { status: "error", message: STALE_ERROR };
   }
