@@ -11,8 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenuAction, useSidebar } from "@/components/ui/sidebar";
+import { useWorkspacePaths } from "@/components/workspace/workspace-provider";
+import type { ProfileNavItem } from "@/lib/profiles/nav-items";
 import { DeleteProfileDialog } from "./delete-profile-dialog";
-import type { ProfileNavItem } from "./profile-nav";
 
 type OpenDialog = "delete" | null;
 
@@ -27,11 +28,12 @@ type ProfileOptionsMenuProps = {
  */
 export function ProfileOptionsMenu({ profile }: ProfileOptionsMenuProps) {
   const { navigate } = useNavigationPending();
+  const paths = useWorkspacePaths();
   const { setOpenMobile } = useSidebar();
   const [dialog, setDialog] = useState<OpenDialog>(null);
 
   function openEditPage() {
-    navigate(`/profiles/${encodeURIComponent(profile.id)}/edit`);
+    navigate(paths.editProfile(profile.id));
     // On phones the sidebar is a sheet: close it once a destination is chosen.
     setOpenMobile(false);
   }

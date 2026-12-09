@@ -15,9 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useWorkspaceActions } from "@/components/workspace/workspace-provider";
 import { medicationPausedMessage, medicationResumedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
-import { pauseMedication, resumeMedication } from "@/lib/medications/actions";
 import { initialStockFormState, type StockFormState } from "@/lib/medications/form-state";
 import { computeStock, pauseStock, resumeStock } from "@/lib/medications/stock";
 import {
@@ -63,6 +63,7 @@ function PauseMedicationForm({
   guardSave,
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
+  const { pauseMedication, resumeMedication } = useWorkspaceActions();
   // Live until the save succeeds, then frozen: the refreshed card must not flip the
   // direction while the dialog closes, but a retry after a stale error must send the
   // refreshed baseline (and offer the right direction).

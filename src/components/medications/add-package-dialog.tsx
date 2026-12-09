@@ -24,8 +24,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useWorkspaceActions } from "@/components/workspace/workspace-provider";
 import { packageAddedMessage } from "@/lib/feedback/messages";
-import { addPackage } from "@/lib/medications/actions";
 import { formatDays, formatDosage, formatTablets } from "@/lib/medications/format";
 import { addPackage as addPackageToStock, computeStock } from "@/lib/medications/stock";
 import {
@@ -94,6 +94,7 @@ function AddPackageForm({
   guardSave,
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
+  const { addPackage } = useWorkspaceActions();
   const id = useId();
   const now = computeStock(medication, today);
   const [packageSize, setPackageSize] = useState(medication.packageSize);

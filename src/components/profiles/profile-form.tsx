@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
+import { useWorkspacePaths } from "@/components/workspace/workspace-provider";
 import { readField } from "@/lib/auth/validation";
 import { profileCreatedMessage, profileUpdatedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
@@ -114,6 +115,7 @@ function ProfileFormFields({
 }: ProfileFormProps & { onSaved: () => void }) {
   const editing = stored !== undefined;
   const { navigate } = useNavigationPending();
+  const paths = useWorkspacePaths();
   const [state, formAction, isPending] = useActionState(
     async (prev: ProfileFormState, formData: FormData) => {
       // A failed request leaves the form as it is: every field lives in the state below.
@@ -127,9 +129,7 @@ function ProfileFormFields({
         toast.success(
           editing ? profileUpdatedMessage(savedName) : profileCreatedMessage(savedName),
         );
-        navigate(
-          result.profileId ? `/?profile=${encodeURIComponent(result.profileId)}` : "/",
-        );
+        navigate(result.profileId ? paths.profile(result.profileId) : paths.home);
       }
       return result;
     },

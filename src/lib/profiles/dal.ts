@@ -4,24 +4,10 @@ import { cache } from "react";
 
 import { getCurrentUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import {
-  isAvatarColor,
-  isProfileAvatar,
-  isProfileKind,
-  type AvatarColor,
-  type ProfileAvatar,
-  type ProfileKind,
-} from "./validation";
+import type { Caregiver, Profile } from "./types";
+import { isAvatarColor, isProfileAvatar, isProfileKind } from "./validation";
 
-export type Caregiver = { displayName: string };
-
-export type Profile = {
-  id: string;
-  name: string;
-  kind: ProfileKind;
-  avatarColor: AvatarColor;
-  avatar: ProfileAvatar | null;
-};
+export type { Caregiver, Profile } from "./types";
 
 /**
  * The signed-in caregiver's row, or `null` before onboarding saved a name.

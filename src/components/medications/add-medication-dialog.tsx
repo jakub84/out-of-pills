@@ -15,10 +15,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useWorkspaceActions } from "@/components/workspace/workspace-provider";
 import { readField } from "@/lib/auth/validation";
 import { medicationAddedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
-import { addMedication } from "@/lib/medications/actions";
 import {
   initialMedicationFormState,
   type MedicationFormState,
@@ -96,6 +96,7 @@ function AddMedicationWizard({
   guardSave,
   onSaved,
 }: AddMedicationDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
+  const { addMedication } = useWorkspaceActions();
   const [step, setStep] = useState<1 | 2>(1);
   const [draft, setDraft] = useState<MedicationDraft>(initialDraft);
   const [errors, setErrors] = useState<MedicationFieldErrors>({});
