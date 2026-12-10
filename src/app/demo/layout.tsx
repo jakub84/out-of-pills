@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 import { AppFooter } from "@/components/app-shell/app-footer";
 import { AppHeader } from "@/components/app-shell/app-header";
-import { HeaderSidebarTrigger } from "@/components/app-shell/header-sidebar-trigger";
 import { DemoBanner } from "@/components/demo/demo-banner";
 import { DemoProvider } from "@/components/demo/demo-provider";
 import { DemoSidebar } from "@/components/demo/demo-sidebar";
@@ -23,7 +22,7 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
       {/* TooltipProvider: collapsed sidebar rows show the profile name on hover. */}
       <TooltipProvider>
         <SidebarProvider defaultOpen className="flex-col">
-          <AppHeader className="sticky top-0 z-20" leading={<HeaderSidebarTrigger />} />
+          <AppHeader className="sticky top-0 z-20" />
           <div className="flex flex-1">
             <DemoSidebar />
             <SidebarInset>

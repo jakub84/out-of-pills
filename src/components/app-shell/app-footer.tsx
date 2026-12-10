@@ -1,11 +1,16 @@
 import { Logo } from "@/components/brand/logo";
+import { MobileSidebarToggle } from "./mobile-sidebar-toggle";
 
-/** Footer at the bottom of the main area, in the brand teal with the wordmark in white. */
+/**
+ * Footer at the bottom of the main area, in the brand teal with the wordmark in white.
+ * Render it as a direct child of `SidebarInset`: the fragment's first child is the 64px gap
+ * above the footer (`mt-auto` pins the footer to the bottom of a short page), which also
+ * carries the mobile sidebar button and needs the whole main area to stick within.
+ */
 export function AppFooter() {
   return (
-    // `mt-auto` pins the footer to the bottom of a short page; the wrapper's `pt-16` keeps at
-    // least 64px between it and the content on a long one (an auto margin can shrink to 0).
-    <div className="mt-auto pt-16">
+    <>
+      <MobileSidebarToggle />
       <footer className="bg-primary text-primary-foreground">
         {/* Same width and side padding as the page content above it. */}
         <div className="mx-auto flex w-full max-w-[1000px] flex-col items-center gap-3 px-4 py-12 sm:flex-row sm:justify-between sm:px-10 lg:px-20">
@@ -14,6 +19,6 @@ export function AppFooter() {
           <p className="text-sm">© 2026 Out Of Pills Soon. All rights reserved.</p>
         </div>
       </footer>
-    </div>
+    </>
   );
 }
