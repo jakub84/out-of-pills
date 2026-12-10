@@ -102,6 +102,8 @@ A pure, unit-tested module that turns the urgency groups into the dialog's rows,
 
 The checkbox primitive, the dialog and its trigger on the profile screen, checked by hand in both modes.
 
+> **Change 2026-12-10 (user feedback after the first build):** the text field is editable (changing a tick or a pack count writes the list again); ticks and pack counts are kept per profile for the browser tab in `sessionStorage` (`src/lib/medications/order-list-storage.ts`, key `out-of-pills-order-list`, never Supabase), and red medications stay ticked unless the user unticked them (`tickedOrderIds`); footer buttons are an outline **Copy** on the left and a primary **Close** on the right; Copy shows the toast and keeps the dialog open (only Close or Esc closes it). Copy is disabled while the text is blank. These replace the "Cancel / Copy" footer and the read-only preview described below.
+
 ### Changes Required:
 
 #### 1. Checkbox primitive
@@ -199,24 +201,24 @@ None. There are no schema or data changes.
 
 #### Automated
 
-- [x] 1.1 Tests in `order-list.test.ts` are written first and fail before the module exists
-- [x] 1.2 `npm test` passes, with cases for: red and ran-out ticked by default with paused, yellow and green not ticked; candidate order red → yellow → green → paused; "1 pack (28 tabl.)" vs "2 packs (56 tabl.)"; a half-tablet package size formatted by `formatTablets`; empty selection → `""`; text follows candidate order whatever order the items were ticked in; pack count clamped to 1–9
-- [x] 1.3 `npm run lint` passes
+- [x] 1.1 Tests in `order-list.test.ts` are written first and fail before the module exists — ca2cc48
+- [x] 1.2 `npm test` passes, with cases for: red and ran-out ticked by default with paused, yellow and green not ticked; candidate order red → yellow → green → paused; "1 pack (28 tabl.)" vs "2 packs (56 tabl.)"; a half-tablet package size formatted by `formatTablets`; empty selection → `""`; text follows candidate order whatever order the items were ticked in; pack count clamped to 1–9 — ca2cc48
+- [x] 1.3 `npm run lint` passes — ca2cc48
 
 ### Phase 2: Order list dialog in the app and demo
 
 #### Automated
 
-- [ ] 2.1 `npm test` passes
-- [ ] 2.2 `npm run lint` passes, including the demo import boundaries
-- [ ] 2.3 `npm run build` passes
+- [x] 2.1 `npm test` passes
+- [x] 2.2 `npm run lint` passes, including the demo import boundaries
+- [x] 2.3 `npm run build` passes
 
 #### Manual
 
-- [ ] 2.4 Signed in, on a profile with red, ran-out, yellow, green and paused medications: the dialog opens with only the red and ran-out rows ticked, the rows are in the on-screen order, and the preview matches the line format
-- [ ] 2.5 Ticking a yellow and a paused medication adds their lines in candidate order; −/+ changes "1 pack (N tabl.)" to "2 packs (2N tabl.)"; Copy is disabled with nothing ticked
-- [ ] 2.6 Copy on the Vercel preview (HTTPS) puts the exact preview text on the clipboard, shows "Order list copied" and closes the dialog; reopening starts again from the red ticks
-- [ ] 2.7 On a plain-HTTP origin (e.g. the dev server opened from a phone over the LAN), Copy keeps the dialog open, selects the preview text and shows the inline note
-- [ ] 2.8 In `/demo` the dialog works the same on the sample data, and no request goes to Supabase (network tab)
-- [ ] 2.9 Under 420px, the header row wraps cleanly, and the dialog rows and stepper fit without horizontal scrolling
-- [ ] 2.10 A profile with no medications shows no Order list button
+- [x] 2.4 Signed in, on a profile with red, ran-out, yellow, green and paused medications: the dialog opens with only the red and ran-out rows ticked, the rows are in the on-screen order, and the preview matches the line format
+- [x] 2.5 Ticking a yellow and a paused medication adds their lines in candidate order; −/+ changes "1 pack (N tabl.)" to "2 packs (2N tabl.)"; Copy is disabled with nothing ticked
+- [x] 2.6 Copy on the Vercel preview (HTTPS) puts the exact preview text on the clipboard, shows "Order list copied" and closes the dialog; reopening starts again from the red ticks
+- [x] 2.7 On a plain-HTTP origin (e.g. the dev server opened from a phone over the LAN), Copy keeps the dialog open, selects the preview text and shows the inline note
+- [x] 2.8 In `/demo` the dialog works the same on the sample data, and no request goes to Supabase (network tab)
+- [x] 2.9 Under 420px, the header row wraps cleanly, and the dialog rows and stepper fit without horizontal scrolling
+- [x] 2.10 A profile with no medications shows no Order list button

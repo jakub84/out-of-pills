@@ -7,6 +7,7 @@ import {
   ORDER_PACKS_MAX,
   ORDER_PACKS_MIN,
   orderCandidates,
+  tickedOrderIds,
 } from "@/lib/medications/order-list";
 import { computeStock, groupByUrgency, type StockItem } from "@/lib/medications/stock";
 
@@ -101,5 +102,20 @@ describe("buildOrderText", () => {
     expect(buildOrderText(candidates, selection)).toBe(
       "- Red — 1 pack (28 tabl.)\n- Yellow — 9 packs (252 tabl.)",
     );
+  });
+});
+
+describe("tickedOrderIds", () => {
+  it("ticks red and ran-out medications when the user has made no choice", () => {
+    expect([...tickedOrderIds(GROUPS, {})]).toEqual(["Ranout", "Red"]);
+  });
+
+  it("keeps the user's own ticks and unticks, in candidate order", () => {
+    const ticks = { Red: false, Paused: true, Yellow: true };
+    expect([...tickedOrderIds(GROUPS, ticks)]).toEqual(["Ranout", "Yellow", "Paused"]);
+  });
+
+  it("ignores choices for medications the profile no longer has", () => {
+    expect([...tickedOrderIds(GROUPS, { Gone: true })]).toEqual(["Ranout", "Red"]);
   });
 });

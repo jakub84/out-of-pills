@@ -21,7 +21,25 @@ export function defaultOrderSelection<T extends OrderItem>(groups: OrderGroups<T
   return groups.red.map((item) => item.id);
 }
 
-function clampPacks(packs: number): number {
+/**
+ * Ids ticked on the list, in candidate order: the user's own choice where there is one
+ * (`ticks`: id → ticked), otherwise ticked only when red or ran-out. Choices for ids the
+ * profile no longer has are ignored.
+ */
+export function tickedOrderIds<T extends OrderItem>(
+  groups: OrderGroups<T>,
+  ticks: Readonly<Record<string, boolean>>,
+): Set<string> {
+  const red = new Set(defaultOrderSelection(groups));
+  return new Set(
+    orderCandidates(groups)
+      .filter((item) => ticks[item.id] ?? red.has(item.id))
+      .map((item) => item.id),
+  );
+}
+
+/** A pack count limited to ORDER_PACKS_MIN–ORDER_PACKS_MAX. */
+export function clampPacks(packs: number): number {
   return Math.min(ORDER_PACKS_MAX, Math.max(ORDER_PACKS_MIN, packs));
 }
 
