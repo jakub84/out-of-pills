@@ -3,8 +3,8 @@
 import { useActionState, useState } from "react";
 import { toast } from "sonner";
 
-import { updatePassword } from "@/app/(auth)/actions";
-import { TextField } from "@/app/(auth)/_components/text-field";
+import { updatePassword } from "@/app/[locale]/(auth)/actions";
+import { TextField } from "@/app/[locale]/(auth)/_components/text-field";
 import {
   useNavigationPending,
   useSavedFormReset,

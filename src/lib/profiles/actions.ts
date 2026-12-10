@@ -35,7 +35,7 @@ export async function saveDisplayName(
   }
 
   // Refresh the onboarding layout so the header shows the new initial.
-  revalidatePath("/onboarding", "layout");
+  revalidatePath("/[locale]/onboarding", "layout");
   redirect("/onboarding/profile");
 }
 

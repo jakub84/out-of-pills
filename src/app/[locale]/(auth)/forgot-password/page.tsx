@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AuthCard } from "@/app/_components/auth-card";
+import { AuthCard } from "@/app/[locale]/_components/auth-card";
 
 import { ForgotPasswordForm } from "../_components/forgot-password-form";
 import { linkClass } from "../_components/text-field";

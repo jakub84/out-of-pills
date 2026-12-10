@@ -13,14 +13,14 @@ function selectProfile(profiles: Profile[], requested: string | string[] | undef
   return profiles.find((profile) => profile.id === requested) ?? profiles[0];
 }
 
-export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: PageProps<"/[locale]">): Promise<Metadata> {
   const [profiles, { profile: requested }] = await Promise.all([listProfiles(), searchParams]);
   const selected = selectProfile(profiles, requested);
   return { title: selected ? `${selected.name} · Out of Pills` : "Out of Pills" };
 }
 
 /** Main screen (mock 176:226): the selected profile and its medication stock. */
-export default function Home({ searchParams }: PageProps<"/">) {
+export default function Home({ searchParams }: PageProps<"/[locale]">) {
   return (
     // `relative isolate` anchors the header illustration and keeps it behind the content, above the page.
     <div className="relative isolate w-full">
@@ -34,7 +34,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 }
 
 /** Reads the session and searchParams, so it must stay inside the Suspense boundary above. */
-async function SelectedProfile({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+async function SelectedProfile({ searchParams }: { searchParams: PageProps<"/[locale]">["searchParams"] }) {
   const [caregiver, profiles] = await Promise.all([getCaregiver(), listProfiles()]);
 
   if (!caregiver) redirect("/onboarding/name");

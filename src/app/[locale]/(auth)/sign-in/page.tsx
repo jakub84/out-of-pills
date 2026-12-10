@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AuthCard } from "@/app/_components/auth-card";
+import { AuthCard } from "@/app/[locale]/_components/auth-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { SignInForm } from "../_components/sign-in-form";
 import { SignInIntro } from "../_components/sign-in-intro";
@@ -11,7 +11,7 @@ import { authHeadingClass, linkClass } from "../_components/text-field";
 
 export const metadata: Metadata = { title: "Log in · Out of Pills" };
 
-export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+export default function SignInPage({ searchParams }: PageProps<"/[locale]/sign-in">) {
   return (
     <AuthCard aside={<SignInIntro />}>
       <div className="flex flex-col gap-4">
@@ -36,7 +36,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 async function LinkErrorNotice({
   searchParams,
 }: {
-  searchParams: PageProps<"/sign-in">["searchParams"];
+  searchParams: PageProps<"/[locale]/sign-in">["searchParams"];
 }) {
   const { error } = await searchParams;
   if (error !== "link-invalid") return null;

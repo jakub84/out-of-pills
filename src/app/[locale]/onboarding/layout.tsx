@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 
-import { SignOutButton } from "@/app/_components/sign-out-button";
+import { SignOutButton } from "@/app/[locale]/_components/sign-out-button";
 import { AppHeader } from "@/components/app-shell/app-header";
 import { PendingRegion } from "@/components/navigation/navigation-pending";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { authHeadingClass } from "@/app/(auth)/_components/text-field";
-import { AuthCard } from "@/app/_components/auth-card";
+import { authHeadingClass } from "@/app/[locale]/(auth)/_components/text-field";
+import { AuthCard } from "@/app/[locale]/_components/auth-card";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { ResetPasswordForm } from "./_components/reset-password-form";
 

@@ -26,7 +26,8 @@ const eslintConfig = defineConfig([
   {
     // Demo mode never writes to Supabase (AGENTS.md): demo code cannot import a Supabase client,
     // the data access layer or the server actions. Overrides the rule above for src/components/demo.
-    files: ["src/lib/demo/**", "src/components/demo/**", "src/app/demo/**"],
+    // Brackets are escaped: unescaped, `[locale]` would be a glob character class.
+    files: ["src/lib/demo/**", "src/components/demo/**", "src/app/\\[locale\\]/demo/**"],
     rules: {
       "no-restricted-imports": [
         "error",

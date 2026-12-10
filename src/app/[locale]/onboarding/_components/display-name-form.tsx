@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { useActionState } from "react";
 
-import { TextField } from "@/app/(auth)/_components/text-field";
+import { TextField } from "@/app/[locale]/(auth)/_components/text-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { readField } from "@/lib/auth/validation";

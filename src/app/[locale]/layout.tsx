@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Josefin_Sans } from "next/font/google";
+import { notFound } from "next/navigation";
+import { I18nProvider } from "@/components/i18n/i18n-provider";
 import { NavigationPendingProvider } from "@/components/navigation/navigation-pending";
 import { Toaster } from "@/components/ui/sonner";
-import "./globals.css";
+import { hasLocale, LOCALES } from "@/lib/i18n/locales";
+import "../globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,15 +30,25 @@ export const metadata: Metadata = {
     "Know when each medication runs out: enter the stock once and Out of Pills calculates the run-out date for you.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/** One static shell per language; the proxy rewrites each request to its language's segment. */
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
+export default async function RootLayout({ children, params }: LayoutProps<"/[locale]">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${geistSans.variable} ${geistMono.variable} ${josefinSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <NavigationPendingProvider>{children}</NavigationPendingProvider>
-        <Toaster />
+        <I18nProvider locale={locale}>
+          <NavigationPendingProvider>{children}</NavigationPendingProvider>
+          <Toaster />
+        </I18nProvider>
       </body>
     </html>
   );
