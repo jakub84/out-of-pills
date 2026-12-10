@@ -40,7 +40,8 @@ export function MedicationCard({ item, today }: { item: OverviewItem; today: str
 
   return (
     <article className="@container flex items-stretch gap-3 sm:gap-6">
-      <DateTile date={tileDate} />
+      {/* Below 420px the tile moves into the box, above the name (InlineDate). */}
+      <DateTile date={tileDate} className="max-[419px]:hidden" />
       {/* Timeline (mock 45:1937 / 45:1938): a dashed line through an 18px urgency dot. */}
       <div aria-hidden className="relative hidden w-[18px] shrink-0 items-center @lg:flex">
         <span className="absolute inset-y-0 left-1/2 border-l border-dashed border-border" />
@@ -57,6 +58,7 @@ export function MedicationCard({ item, today }: { item: OverviewItem; today: str
         )}
       >
         <div className="flex min-w-0 flex-col gap-2 pr-8 @3xl:pr-0">
+          <InlineDate date={tileDate} />
           <h4 className="font-heading text-xl leading-6 font-bold break-words text-foreground">
             {item.name}
           </h4>
@@ -120,12 +122,15 @@ function StockSummary({ stock }: { stock: Stock }) {
 }
 
 /** Weekday and day.month of the run-out (or last covered) day; a dash when there is none. */
-function DateTile({ date }: { date: string | null }) {
+function DateTile({ date, className }: { date: string | null; className?: string }) {
   const parts = date ? dateTileParts(date) : null;
   return (
     <div
       aria-hidden
-      className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-[16px] border bg-card px-1 py-3 text-center @lg:w-[106px]"
+      className={cn(
+        "flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-[16px] border bg-card px-1 py-3 text-center @lg:w-[106px]",
+        className,
+      )}
     >
       {parts ? (
         <>
@@ -138,6 +143,28 @@ function DateTile({ date }: { date: string | null }) {
         <span className="font-heading text-2xl font-bold text-brand-subtle">–</span>
       )}
     </div>
+  );
+}
+
+/**
+ * The date tile's content as one line above the name, below 420px only, where the card
+ * drops the tile and the box takes the full width. Paused (no date): a dash, like the tile.
+ */
+function InlineDate({ date }: { date: string | null }) {
+  const parts = date ? dateTileParts(date) : null;
+  return (
+    <p aria-hidden className="flex items-baseline gap-2 min-[420px]:hidden">
+      {parts ? (
+        <>
+          <span className="font-heading text-lg leading-5 font-bold text-foreground">
+            {parts.dayMonth}
+          </span>
+          <span className="text-sm leading-5 text-brand-subtle">{parts.weekday}</span>
+        </>
+      ) : (
+        <span className="font-heading text-lg leading-5 font-bold text-brand-subtle">–</span>
+      )}
+    </p>
   );
 }
 

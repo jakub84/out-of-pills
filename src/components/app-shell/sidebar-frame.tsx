@@ -21,10 +21,13 @@ export function SidebarFrame({ profiles, footer }: { profiles: ReactNode; footer
       <SidebarEdgeToggle />
       <SidebarContent className="pt-8 group-data-[collapsible=icon]:overflow-visible">
         <nav aria-labelledby={HEADING_ID} className="flex flex-col gap-3">
-          {/* Stays in the accessibility tree when collapsed: it labels the nav. */}
+          {/*
+            Collapsed, the heading fades out but keeps its height, so the avatars stay where
+            they were; it also stays in the accessibility tree, where it labels the nav.
+          */}
           <h2
             id={HEADING_ID}
-            className="h-5 px-7 text-sm font-medium text-foreground group-data-[collapsible=icon]:sr-only"
+            className="h-5 overflow-hidden px-7 text-sm font-medium whitespace-nowrap text-foreground transition-opacity group-data-[collapsible=icon]:opacity-0"
           >
             Profiles:
           </h2>
