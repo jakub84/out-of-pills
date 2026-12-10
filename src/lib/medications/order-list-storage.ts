@@ -5,8 +5,12 @@ import { clampPacks } from "./order-list";
 
 export const ORDER_LIST_STORAGE_KEY = "out-of-pills-order-list";
 
-/** The part of `sessionStorage` the list uses; passed in so tests can use a fake. */
+/**
+ * Returns the part of `sessionStorage` the list uses; a getter, because reading
+ * `window.sessionStorage` itself throws when the browser blocks storage. Tests pass a fake.
+ */
 export type OrderListStorage = Pick<Storage, "getItem" | "setItem">;
+export type GetOrderListStorage = () => OrderListStorage;
 
 /** The user's own choices: `ticks` id → ticked (absent = the red default), `packs` id → count. */
 export type OrderChoices = {
@@ -36,9 +40,9 @@ function toChoices(value: unknown): OrderChoices {
   return choices;
 }
 
-function readAll(storage: OrderListStorage): StoredChoices {
+function readAll(storage: GetOrderListStorage): StoredChoices {
   try {
-    const stored = storage.getItem(ORDER_LIST_STORAGE_KEY);
+    const stored = storage().getItem(ORDER_LIST_STORAGE_KEY);
     if (stored === null) return {};
     const parsed: unknown = JSON.parse(stored);
     return isRecord(parsed) ? (parsed as StoredChoices) : {};
@@ -49,18 +53,18 @@ function readAll(storage: OrderListStorage): StoredChoices {
 }
 
 /** The profile's choices stored in this tab; none when missing, malformed or blocked. */
-export function loadOrderChoices(storage: OrderListStorage, profileId: string): OrderChoices {
+export function loadOrderChoices(storage: GetOrderListStorage, profileId: string): OrderChoices {
   return toChoices(readAll(storage)[profileId]);
 }
 
 /** Keeps the profile's choices for this tab; a blocked or full storage only forgets them. */
 export function saveOrderChoices(
-  storage: OrderListStorage,
+  storage: GetOrderListStorage,
   profileId: string,
   choices: OrderChoices,
 ): void {
   try {
-    storage.setItem(
+    storage().setItem(
       ORDER_LIST_STORAGE_KEY,
       JSON.stringify({ ...readAll(storage), [profileId]: choices }),
     );

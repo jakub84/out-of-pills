@@ -77,9 +77,9 @@ function OrderListBody({
   groups,
 }: OrderListDialogProps) {
   const candidates = orderCandidates(groups);
-  // Mounted only after the user opens the dialog, so sessionStorage is available here.
+  // Mounted only after the user opens the dialog, so this never runs on the server.
   const [choices, setChoices] = useState<OrderChoices>(() =>
-    loadOrderChoices(window.sessionStorage, profileId),
+    loadOrderChoices(() => window.sessionStorage, profileId),
   );
   // Editable; regenerated from the ticks whenever a tick or a pack count changes.
   const [text, setText] = useState(() => textFor(groups, choices));
@@ -91,7 +91,7 @@ function OrderListBody({
 
   function update(next: OrderChoices) {
     setChoices(next);
-    saveOrderChoices(window.sessionStorage, profileId, next);
+    saveOrderChoices(() => window.sessionStorage, profileId, next);
     setText(textFor(groups, next));
     setCopyFailed(false);
   }
@@ -114,6 +114,8 @@ function OrderListBody({
       setCopyFailed(true);
       textRef.current?.focus();
       textRef.current?.select();
+      // iOS Safari ignores select() on a textarea; an explicit range works everywhere.
+      textRef.current?.setSelectionRange(0, text.length);
       return;
     }
     toast.success(orderListCopiedMessage());

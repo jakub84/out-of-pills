@@ -13,7 +13,7 @@ FR-023 / roadmap S-12: a caregiver needs to know what to order for one person an
 
 ## Desired End State
 
-On a profile with medications, an outline **Order list** button sits next to **Add medication**. The dialog lists every medication in on-screen urgency order, with red and ran-out ones ticked, and a 1–9 pack stepper on each ticked row. A preview shows the text, e.g. `- Aspirin 75 mg — 2 packs (56 tabl.)`. **Copy** puts that text on the clipboard and shows the toast "Order list copied". If copying fails, the preview text is selected for copying by hand. It works the same in `/demo`, which writes nothing.
+On a profile with medications, an outline **Order list** button sits next to **Add medication**. The dialog lists every medication in on-screen urgency order, with red and ran-out ones ticked unless the user unticked them, and a 1–9 pack stepper on each ticked row; ticks and pack counts are kept per profile for the browser tab. An editable field shows the text, e.g. `- Aspirin 75 mg — 2 packs (56 tabl.)`. **Copy** (left) puts that text on the clipboard, shows the toast "Order list copied" and leaves the dialog open; **Close** (right) closes it. If copying fails, the text is selected for copying by hand. It works the same in `/demo`, which writes nothing to Supabase.
 
 ## Key Decisions Made
 
@@ -27,6 +27,9 @@ On a profile with medications, an outline **Order list** button sits next to **A
 | Paused medications | Offered unticked, at the end | Matches "any other medication of the profile". | Plan |
 | Order | Urgency order as on screen (red → yellow → green → paused) | Matches what the user just saw; most urgent first. | Plan |
 | Copy failure | Preview always shown; on failure select it plus an inline note | Never a dead end on plain-HTTP or locked-down browsers. | Plan |
+| Text field | Editable; a tick or pack change writes the list again | Lets the user add a note before copying (user feedback after the first build). | Plan |
+| Remembering the choice | Ticks and packs per profile in `sessionStorage` (this tab only); red stays ticked unless unticked | Reopening keeps the choice without touching the database (user feedback). | Plan |
+| Footer | Outline Copy left, primary Close right; Copy keeps the dialog open | User feedback after the first build. | Plan |
 | Trigger | Outline "Order list", no count | Quiet; "N running out!" already shows the count. | Plan |
 | Checkbox | Add shadcn `checkbox` (installed `radix-ui`) | Follows the existing UI kit, with no new dependency. | Plan |
 
@@ -38,11 +41,11 @@ On a profile with medications, an outline **Order list** button sits next to **A
 - shadcn `checkbox`, `OrderListDialog`, the trigger in `ProfileOverview`
 - Manual checks in the app, the demo, on HTTPS and plain HTTP, and under 420px
 
-**Out of scope:** suggested pack counts from the run-out maths, run-out dates in the lines, a heading line, a list for all profiles, a native share sheet, persisting the ticks, a count badge on the button, E2E tests.
+**Out of scope:** suggested pack counts from the run-out maths, run-out dates in the lines, a heading line, a list for all profiles, a native share sheet, storing the edited text or anything beyond the browser tab, a count badge on the button, E2E tests.
 
 ## Architecture / Approach
 
-`ProfileOverview` (server in the app, client in the demo) → `groups` → `OrderListDialog` (client, local state: id → packs) → `order-list.ts` builds the rows and the text → `navigator.clipboard.writeText`, falling back to selecting the preview text. There's no server action, no demo mutation and no `WorkspaceProvider` change.
+`ProfileOverview` (server in the app, client in the demo) → `groups` → `OrderListDialog` (client; ticks and packs in state, saved per profile to `sessionStorage` via `order-list-storage.ts`) → `order-list.ts` builds the rows and the text → `navigator.clipboard.writeText`, falling back to selecting the preview text. There's no server action, no demo mutation and no `WorkspaceProvider` change.
 
 ## Phases at a Glance
 

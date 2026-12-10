@@ -31,15 +31,15 @@ const blocked: OrderListStorage = {
 
 describe("order list choices in sessionStorage", () => {
   it("starts with no choices", () => {
-    expect(loadOrderChoices(fakeStorage(), "mom")).toEqual({ ticks: {}, packs: {} });
+    expect(loadOrderChoices(() => fakeStorage(), "mom")).toEqual({ ticks: {}, packs: {} });
   });
 
   it("reads back what was saved, per profile", () => {
     const storage = fakeStorage();
-    saveOrderChoices(storage, "mom", { ticks: { a: true, b: false }, packs: { a: 3 } });
-    saveOrderChoices(storage, "dad", { ticks: { c: true }, packs: {} });
-    expect(loadOrderChoices(storage, "mom")).toEqual({ ticks: { a: true, b: false }, packs: { a: 3 } });
-    expect(loadOrderChoices(storage, "dad")).toEqual({ ticks: { c: true }, packs: {} });
+    saveOrderChoices(() => storage, "mom", { ticks: { a: true, b: false }, packs: { a: 3 } });
+    saveOrderChoices(() => storage, "dad", { ticks: { c: true }, packs: {} });
+    expect(loadOrderChoices(() => storage, "mom")).toEqual({ ticks: { a: true, b: false }, packs: { a: 3 } });
+    expect(loadOrderChoices(() => storage, "dad")).toEqual({ ticks: { c: true }, packs: {} });
   });
 
   it("drops malformed entries and clamps pack counts to 1–9", () => {
@@ -48,13 +48,21 @@ describe("order list choices in sessionStorage", () => {
         mom: { ticks: { a: true, b: "yes" }, packs: { a: 12, b: 0, c: "2", d: 2.5 } },
       }),
     });
-    expect(loadOrderChoices(storage, "mom")).toEqual({ ticks: { a: true }, packs: { a: 9, b: 1 } });
+    expect(loadOrderChoices(() => storage, "mom")).toEqual({ ticks: { a: true }, packs: { a: 9, b: 1 } });
   });
 
   it("falls back to no choices on unparsable or blocked storage", () => {
     const broken = fakeStorage({ [ORDER_LIST_STORAGE_KEY]: "{not json" });
-    expect(loadOrderChoices(broken, "mom")).toEqual({ ticks: {}, packs: {} });
-    expect(loadOrderChoices(blocked, "mom")).toEqual({ ticks: {}, packs: {} });
-    expect(() => saveOrderChoices(blocked, "mom", { ticks: {}, packs: {} })).not.toThrow();
+    expect(loadOrderChoices(() => broken, "mom")).toEqual({ ticks: {}, packs: {} });
+    expect(loadOrderChoices(() => blocked, "mom")).toEqual({ ticks: {}, packs: {} });
+    expect(() => saveOrderChoices(() => blocked, "mom", { ticks: {}, packs: {} })).not.toThrow();
+  });
+
+  it("falls back to no choices when even reading sessionStorage throws", () => {
+    const unavailable = () => {
+      throw new Error("SecurityError");
+    };
+    expect(loadOrderChoices(unavailable, "mom")).toEqual({ ticks: {}, packs: {} });
+    expect(() => saveOrderChoices(unavailable, "mom", { ticks: {}, packs: {} })).not.toThrow();
   });
 });

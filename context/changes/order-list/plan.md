@@ -17,14 +17,14 @@ FR-023 (roadmap S-12): on the selected profile's screen, the user opens an "Orde
 On a profile with at least one medication, an outline **Order list** button sits next to **Add medication**. It opens a dialog that:
 
 - lists every medication of the profile in the on-screen urgency order: ran-out/red, yellow, green, then paused;
-- ticks the red and ran-out ones on every opening, and nothing else;
+- ticks the red and ran-out ones unless the user unticked them, plus whatever the user ticked; the ticks and pack counts are kept per profile for the browser tab (`sessionStorage`, never Supabase);
 - has a −/+ pack stepper per ticked row, from 1 to 9 packs, starting at 1;
-- shows a read-only preview of the text, one line per ticked medication and no heading, e.g.
+- shows the text in an editable field, one line per ticked medication and no heading (changing a tick or a pack count writes the list again), e.g.
   ```
   - Aspirin 75 mg — 1 pack (28 tabl.)
   - Metformin 500 mg — 2 packs (120 tabl.)
   ```
-- copies that text to the clipboard with **Copy**, shows the toast "Order list copied" and closes. If copying fails, the dialog stays open, the preview text is selected and an inline note tells the user to copy it by hand. **Copy** is disabled while nothing is ticked.
+- has an outline **Copy** on the left and a primary **Close** on the right. **Copy** copies the field's text, shows the toast "Order list copied" and keeps the dialog open; only Close (or Esc) closes it. If copying fails, the text is selected and an inline note tells the user to copy it by hand. **Copy** is disabled while the text is blank.
 
 It works the same way under `/` (signed in) and `/demo`, and nothing is written to Supabase or the demo store.
 
@@ -43,7 +43,7 @@ It works the same way under `/` (signed in) and `/demo`, and nothing is written 
 - No heading line in the copied text.
 - No list covering all profiles at once (FR-023 is per profile).
 - No native share sheet (`navigator.share`), only the clipboard with a manual-copy fallback.
-- No storing the list or the ticks between openings, and no persistence of any kind.
+- No storing the edited text, and no persistence beyond the browser tab: only ticks and pack counts are kept, in `sessionStorage`.
 - No count badge on the "Order list" button (the user chose a plain label).
 - No E2E/Playwright tests (no Playwright setup in the repo).
 
