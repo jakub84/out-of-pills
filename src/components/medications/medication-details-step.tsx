@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { useId, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,11 @@ export type DetailsFieldIds = {
   schedule: ScheduleFieldIds;
 };
 
+/** Which half of the details this step shows. */
+export type DetailsSection = "stock" | "dosage";
+
 type MedicationDetailsStepProps = {
+  section: DetailsSection;
   draft: MedicationDraft;
   /** Today in Warsaw (YYYY-MM-DD) from the server. */
   today: string;
@@ -48,10 +52,17 @@ type MedicationDetailsStepProps = {
   fieldIds: DetailsFieldIds;
   onChange: (patch: Partial<MedicationDraft>, field: keyof MedicationFieldErrors) => void;
   onNext: () => void;
+  /** Back to step 1; dosage section only. */
+  onBack?: () => void;
 };
 
-/** Step 1 of the add-medication wizard (mock 177:601). */
+/**
+ * Steps 1 and 2 of the add-medication wizard (mock 177:601, split in two): `stock` asks for
+ * the name, package size and tablets left; `dosage` for the schedule and tablets per dose,
+ * with the run-out preview.
+ */
 export function MedicationDetailsStep({
+  section,
   draft,
   today,
   input,
@@ -60,6 +71,7 @@ export function MedicationDetailsStep({
   fieldIds,
   onChange,
   onNext,
+  onBack,
 }: MedicationDetailsStepProps) {
   const ids = useId();
   const id = (suffix: string) => `${ids}-${suffix}`;
@@ -87,182 +99,207 @@ export function MedicationDetailsStep({
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-10 overflow-y-auto px-5 py-6 sm:px-8">
-        {/* Name and strength */}
-        <div className="flex flex-col gap-3">
-          <Label htmlFor={fieldIds.name} className="font-semibold">
-            Name and strength
-          </Label>
-          <Input
-            id={fieldIds.name}
-            autoComplete="off"
-            aria-required
-            value={draft.name}
-            onChange={(event) => onChange({ name: event.target.value }, "name")}
-            aria-invalid={errors.name ? true : undefined}
-            aria-describedby={errors.name ? `${id("name-error")} ${id("name-hint")}` : id("name-hint")}
-          />
-          <FieldError id={id("name-error")} message={errors.name} />
-          <p id={id("name-hint")} className="text-[13px] text-brand-subtle">
-            Type it as on the package, e.g. Bisocard 5 mg.
-          </p>
-        </div>
-
-        {/* Package size */}
-        <div className="flex flex-col gap-3">
-          <p id={id("package-label")} className="text-sm font-semibold text-foreground">
-            Tablets in a full package
-          </p>
-          <ChipGroup
-            id={fieldIds.packageGroup}
-            labelledBy={id("package-label")}
-            describedBy={errors.packageSize ? id("package-error") : undefined}
-            options={PACKAGE_OPTIONS}
-            value={draft.packageChoice}
-            invalid={Boolean(errors.packageSize) && draft.packageChoice !== OTHER}
-            onValueChange={(value) => onChange({ packageChoice: value }, "packageSize")}
-          />
-          {draft.packageChoice === OTHER ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={fieldIds.packageOther} className="text-[13px] font-normal">
-                Tablets in your package
+      <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto px-5 py-6 sm:px-8">
+        {section === "stock" ? (
+          <>
+            {/* Name and strength */}
+            <div className="flex flex-col gap-3">
+              <Label htmlFor={fieldIds.name} className="font-semibold">
+                Name and strength
               </Label>
               <Input
-                id={fieldIds.packageOther}
-                inputMode="numeric"
+                id={fieldIds.name}
                 autoComplete="off"
-                value={draft.packageOther}
-                onChange={(event) =>
-                  onChange({ packageOther: event.target.value }, "packageSize")
-                }
-                aria-invalid={errors.packageSize ? true : undefined}
-                aria-describedby={errors.packageSize ? id("package-error") : undefined}
-                className="max-w-[160px]"
+                aria-required
+                value={draft.name}
+                onChange={(event) => onChange({ name: event.target.value }, "name")}
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? `${id("name-error")} ${id("name-hint")}` : id("name-hint")}
               />
+              <FieldError id={id("name-error")} message={errors.name} />
+              <p id={id("name-hint")} className="text-[13px] text-brand-subtle">
+                Type it as on the package, e.g. Bisocard 5 mg.
+              </p>
             </div>
-          ) : null}
-          <FieldError id={id("package-error")} message={errors.packageSize} />
-        </div>
 
-        {/* Tablets left now */}
-        <div className="flex flex-col gap-3">
-          <Label htmlFor={fieldIds.pills} className="font-semibold">
-            How many tablets are left now?
-          </Label>
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-lg"
-              aria-label="One tablet less"
-              onClick={() => stepPills(-1)}
-              className="rounded-full"
-            >
-              <Minus aria-hidden />
-            </Button>
-            <Input
-              id={fieldIds.pills}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-required
-              value={input.pillsLeft}
-              onChange={(event) =>
-                onChange({ pillsMode: "manual", pillsManual: event.target.value }, "pillsLeft")
-              }
-              aria-invalid={errors.pillsLeft ? true : undefined}
-              aria-describedby={
-                errors.pillsLeft ? `${id("pills-error")} ${id("pills-hint")}` : id("pills-hint")
-              }
-              className="max-w-[120px] text-center"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-lg"
-              aria-label="One tablet more"
-              onClick={() => stepPills(1)}
-              className="rounded-full"
-            >
-              <Plus aria-hidden />
-            </Button>
-          </div>
-          <FieldError id={id("pills-error")} message={errors.pillsLeft} />
-          {pillsOptions.length > 0 ? (
-            <>
-              <p id={id("pills-chips-label")} className="sr-only">
-                Fill in from the package size
+            {/* Package size */}
+            <div className="flex flex-col gap-3">
+              <p id={id("package-label")} className="text-sm font-semibold text-foreground">
+                Tablets in a full package
               </p>
               <ChipGroup
-                labelledBy={id("pills-chips-label")}
-                options={pillsOptions}
-                value={draft.pillsMode === "manual" ? "" : draft.pillsMode}
-                onValueChange={(value) => {
-                  if (value === "full" || value === "double") {
-                    onChange({ pillsMode: value }, "pillsLeft");
-                  }
-                }}
+                id={fieldIds.packageGroup}
+                labelledBy={id("package-label")}
+                describedBy={errors.packageSize ? id("package-error") : undefined}
+                options={PACKAGE_OPTIONS}
+                value={draft.packageChoice}
+                invalid={Boolean(errors.packageSize) && draft.packageChoice !== OTHER}
+                onValueChange={(value) => onChange({ packageChoice: value }, "packageSize")}
               />
-            </>
-          ) : null}
-          <p id={id("pills-hint")} className="text-[13px] text-brand-subtle">
-            Count once — we count for you from then on.
-          </p>
-        </div>
-
-        {/* Schedule */}
-        <ScheduleFields
-          draft={draft}
-          today={today}
-          error={errors.schedule}
-          ids={fieldIds.schedule}
-          onChange={(patch) => onChange(patch, "schedule")}
-        />
-
-        {/* Dose */}
-        <div className="flex flex-col gap-3">
-          <p id={id("dose-label")} className="text-sm font-semibold text-foreground">
-            {doseLabel}
-          </p>
-          <ChipGroup
-            id={fieldIds.doseGroup}
-            labelledBy={id("dose-label")}
-            describedBy={errors.dailyDose ? id("dose-error") : undefined}
-            options={DOSE_OPTIONS}
-            value={draft.doseChoice}
-            invalid={Boolean(errors.dailyDose) && draft.doseChoice !== OTHER}
-            onValueChange={(value) => onChange({ doseChoice: value }, "dailyDose")}
-          />
-          {draft.doseChoice === OTHER ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={fieldIds.doseOther} className="text-[13px] font-normal">
-                {doseLabel} (halves allowed, e.g. 1.5)
-              </Label>
-              <Input
-                id={fieldIds.doseOther}
-                inputMode="decimal"
-                autoComplete="off"
-                value={draft.doseOther}
-                onChange={(event) => onChange({ doseOther: event.target.value }, "dailyDose")}
-                aria-invalid={errors.dailyDose ? true : undefined}
-                aria-describedby={errors.dailyDose ? id("dose-error") : undefined}
-                className="max-w-[160px]"
-              />
+              {draft.packageChoice === OTHER ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={fieldIds.packageOther} className="text-[13px] font-normal">
+                    Tablets in your package
+                  </Label>
+                  <Input
+                    id={fieldIds.packageOther}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={draft.packageOther}
+                    onChange={(event) =>
+                      onChange({ packageOther: event.target.value }, "packageSize")
+                    }
+                    aria-invalid={errors.packageSize ? true : undefined}
+                    aria-describedby={errors.packageSize ? id("package-error") : undefined}
+                    className="max-w-[160px]"
+                  />
+                </div>
+              ) : null}
+              <FieldError id={id("package-error")} message={errors.packageSize} />
             </div>
-          ) : null}
-          <FieldError id={id("dose-error")} message={errors.dailyDose} />
-        </div>
+
+            {/* Tablets left now */}
+            <div className="flex flex-col gap-3">
+              <Label htmlFor={fieldIds.pills} className="font-semibold">
+                How many tablets are left now?
+              </Label>
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-lg"
+                  aria-label="One tablet less"
+                  onClick={() => stepPills(-1)}
+                  className="rounded-full"
+                >
+                  <Minus aria-hidden />
+                </Button>
+                <Input
+                  id={fieldIds.pills}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-required
+                  value={input.pillsLeft}
+                  onChange={(event) =>
+                    onChange({ pillsMode: "manual", pillsManual: event.target.value }, "pillsLeft")
+                  }
+                  aria-invalid={errors.pillsLeft ? true : undefined}
+                  aria-describedby={
+                    errors.pillsLeft ? `${id("pills-error")} ${id("pills-hint")}` : id("pills-hint")
+                  }
+                  className="max-w-[120px] text-center"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-lg"
+                  aria-label="One tablet more"
+                  onClick={() => stepPills(1)}
+                  className="rounded-full"
+                >
+                  <Plus aria-hidden />
+                </Button>
+              </div>
+              <FieldError id={id("pills-error")} message={errors.pillsLeft} />
+              {pillsOptions.length > 0 ? (
+                <>
+                  <p id={id("pills-chips-label")} className="sr-only">
+                    Fill in from the package size
+                  </p>
+                  <ChipGroup
+                    labelledBy={id("pills-chips-label")}
+                    options={pillsOptions}
+                    value={draft.pillsMode === "manual" ? "" : draft.pillsMode}
+                    onValueChange={(value) => {
+                      if (value === "full" || value === "double") {
+                        onChange({ pillsMode: value }, "pillsLeft");
+                      }
+                    }}
+                  />
+                </>
+              ) : null}
+              <p id={id("pills-hint")} className="text-[13px] text-brand-subtle">
+                Count once — we count for you from then on.
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Schedule */}
+            <ScheduleFields
+              draft={draft}
+              today={today}
+              error={errors.schedule}
+              ids={fieldIds.schedule}
+              onChange={(patch) => onChange(patch, "schedule")}
+            />
+
+            {/* Dose */}
+            <div className="flex flex-col gap-3">
+              <p id={id("dose-label")} className="text-sm font-semibold text-foreground">
+                {doseLabel}
+              </p>
+              <ChipGroup
+                id={fieldIds.doseGroup}
+                labelledBy={id("dose-label")}
+                describedBy={errors.dailyDose ? id("dose-error") : undefined}
+                options={DOSE_OPTIONS}
+                value={draft.doseChoice}
+                invalid={Boolean(errors.dailyDose) && draft.doseChoice !== OTHER}
+                onValueChange={(value) => onChange({ doseChoice: value }, "dailyDose")}
+              />
+              {draft.doseChoice === OTHER ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={fieldIds.doseOther} className="text-[13px] font-normal">
+                    {doseLabel} (halves allowed, e.g. 1.5)
+                  </Label>
+                  <Input
+                    id={fieldIds.doseOther}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={draft.doseOther}
+                    onChange={(event) => onChange({ doseOther: event.target.value }, "dailyDose")}
+                    aria-invalid={errors.dailyDose ? true : undefined}
+                    aria-describedby={errors.dailyDose ? id("dose-error") : undefined}
+                    className="max-w-[160px]"
+                  />
+                </div>
+              ) : null}
+              <FieldError id={id("dose-error")} message={errors.dailyDose} />
+            </div>
+          </>
+        )}
       </div>
 
-      <div className="flex flex-col gap-4 border-t px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <StockPreview preview={preview} />
+      <div
+        className={cn(
+          "flex flex-col gap-4 border-t px-5 py-5 sm:flex-row sm:items-center sm:px-8",
+          section === "dosage" ? "sm:justify-between" : "sm:justify-end",
+        )}
+      >
+        {/* The preview needs the dose, so it shows once the dosage is on screen. */}
+        {section === "dosage" ? <StockPreview preview={preview} /> : null}
         <div className="flex gap-4 sm:shrink-0">
-          <DialogClose asChild>
-            <Button type="button" variant="outline" size="lg" className="flex-1 sm:flex-none">
-              Cancel
+          {section === "stock" ? (
+            <DialogClose asChild>
+              <Button type="button" variant="outline" size="lg" className="flex-1 sm:flex-none">
+                Cancel
+              </Button>
+            </DialogClose>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={onBack}
+              className="flex-1 sm:flex-none"
+            >
+              <ArrowLeft data-icon="inline-start" aria-hidden />
+              Back
             </Button>
-          </DialogClose>
+          )}
           <Button type="submit" size="lg" className="flex-1 sm:flex-none">
-            Next: review
+            {section === "stock" ? "Next: dosage" : "Next: review"}
             <ArrowRight data-icon="inline-end" aria-hidden />
           </Button>
         </div>

@@ -53,10 +53,20 @@ type AddMedicationDialogProps = {
   today: string;
 };
 
-const STEPS = ["Medication details", "Review & confirm"] as const;
-const FIELD_ORDER: MedicationField[] = ["name", "packageSize", "pillsLeft", "schedule", "dailyDose"];
+type Step = 1 | 2 | 3;
 
-/** "Add medication" button and the two-step dialog (mocks 177:601, 182:300). */
+const STEPS = ["Medication details", "Dosage", "Review & confirm"] as const;
+const FIELD_ORDER: MedicationField[] = ["name", "packageSize", "pillsLeft", "schedule", "dailyDose"];
+/** The step that asks for each field. */
+const FIELD_STEP: Record<MedicationField, 1 | 2> = {
+  name: 1,
+  packageSize: 1,
+  pillsLeft: 1,
+  schedule: 2,
+  dailyDose: 2,
+};
+
+/** "Add medication" button and the three-step dialog (mocks 177:601, 182:300). */
 export function AddMedicationDialog({ profileId, profileName, today }: AddMedicationDialogProps) {
   const [open, setOpen] = useState(false);
   const { onOpenChange, guardSave } = useSaveGuard(setOpen);
@@ -97,7 +107,7 @@ function AddMedicationWizard({
   onSaved,
 }: AddMedicationDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { addMedication } = useWorkspaceActions();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<Step>(1);
   const [draft, setDraft] = useState<MedicationDraft>(initialDraft);
   const [errors, setErrors] = useState<MedicationFieldErrors>({});
 
@@ -124,8 +134,10 @@ function AddMedicationWizard({
         toast.success(medicationAddedMessage(readField(formData, "name")));
         onSaved();
       } else if (result.fieldErrors) {
-        setErrors(result.fieldErrors);
-        setStep(1);
+        const fieldErrors = result.fieldErrors;
+        setErrors(fieldErrors);
+        const first = FIELD_ORDER.find((field) => fieldErrors[field]);
+        setStep(first ? FIELD_STEP[first] : 1);
       }
       return result;
     },
@@ -162,7 +174,7 @@ function AddMedicationWizard({
     }
   }
 
-  function goToStep(next: 1 | 2, focus?: MedicationField) {
+  function goToStep(next: Step, focus?: MedicationField) {
     // Render the step synchronously so focus can move into it.
     flushSync(() => setStep(next));
     if (focus) focusField(focus);
@@ -174,18 +186,29 @@ function AddMedicationWizard({
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  /**
+   * Checks the fields of the current step and of every step before it; fields of later steps
+   * wait for their own step. An error sends the user to the step that asks for the field.
+   */
   function handleNext() {
+    const current = step === 1 ? 1 : 2;
+    const fieldErrors: MedicationFieldErrors = {};
     if (!validated.ok) {
-      const fieldErrors = { ...validated.fieldErrors };
+      for (const field of FIELD_ORDER) {
+        if (FIELD_STEP[field] <= current) fieldErrors[field] = validated.fieldErrors[field];
+      }
       // "Left now" still follows an invalid package size: only the package needs fixing.
       if (draft.pillsMode !== "manual" && fieldErrors.packageSize) fieldErrors.pillsLeft = undefined;
+    }
+    const first = FIELD_ORDER.find((field) => fieldErrors[field]);
+    if (first) {
       setErrors(fieldErrors);
-      const first = FIELD_ORDER.find((field) => fieldErrors[field]);
-      if (first) focusField(first);
+      if (FIELD_STEP[first] === step) focusField(first);
+      else goToStep(FIELD_STEP[first], first);
       return;
     }
     setErrors({});
-    goToStep(2);
+    goToStep(step === 1 ? 2 : 3);
   }
 
   return (
@@ -199,9 +222,9 @@ function AddMedicationWizard({
           Add medication
         </DialogTitle>
         <DialogDescription className="text-brand-subtle">
-          For {profileName} · Step {step} of 2: {STEPS[step - 1]}
+          For {profileName} · Step {step} of {STEPS.length}: {STEPS[step - 1]}
         </DialogDescription>
-        <ol aria-hidden className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <ol aria-hidden className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm sm:gap-x-4">
           {STEPS.map((label, index) => {
             const number = index + 1;
             const current = number === step;
@@ -211,7 +234,7 @@ function AddMedicationWizard({
                 className={cn(
                   "flex items-center gap-2",
                   // Connector line between steps.
-                  index > 0 && "before:mr-2 before:h-px before:w-8 before:bg-border sm:before:w-14",
+                  index > 0 && "before:mr-1 before:h-px before:w-4 before:bg-border sm:before:mr-2 sm:before:w-14",
                 )}
               >
                 <span
@@ -224,7 +247,12 @@ function AddMedicationWizard({
                 >
                   {number}
                 </span>
-                <span className={current ? "font-semibold text-foreground" : "text-muted-foreground"}>
+                {/* Phones show only the current step's label, so the three steps fit one row. */}
+                <span
+                  className={
+                    current ? "font-semibold text-foreground" : "hidden text-muted-foreground sm:inline"
+                  }
+                >
                   {label}
                 </span>
               </li>
@@ -233,8 +261,22 @@ function AddMedicationWizard({
         </ol>
       </DialogHeader>
 
-      {step === 1 || !validated.ok || !preview ? (
+      {step === 3 && validated.ok && preview ? (
+        <MedicationReviewStep
+          profileId={profileId}
+          values={validated.values}
+          stock={preview}
+          formAction={formAction}
+          isPending={isPending}
+          errorMessage={state.status === "error" ? state.message : undefined}
+          onBack={() => goToStep(2)}
+          onChangeField={(field) => goToStep(FIELD_STEP[field], field)}
+        />
+      ) : (
         <MedicationDetailsStep
+          // A new key per step: the form remounts, so its scroll starts at the top.
+          key={step === 1 ? "stock" : "dosage"}
+          section={step === 1 ? "stock" : "dosage"}
           draft={draft}
           today={today}
           input={input}
@@ -243,17 +285,7 @@ function AddMedicationWizard({
           fieldIds={fieldIds}
           onChange={handleChange}
           onNext={handleNext}
-        />
-      ) : (
-        <MedicationReviewStep
-          profileId={profileId}
-          values={validated.values}
-          stock={preview}
-          formAction={formAction}
-          isPending={isPending}
-          errorMessage={state.status === "error" ? state.message : undefined}
           onBack={() => goToStep(1)}
-          onChangeField={(field) => goToStep(1, field)}
         />
       )}
     </>

@@ -15,15 +15,22 @@ import { cn } from "@/lib/utils";
  * never covers the footer. The strip ignores pointer events, so it never blocks the content
  * underneath.
  *
- * `z-60` keeps the button above the open sheet's overlay, where it shows a cross. While the
- * sheet is open the button lets taps through to the overlay, which closes the sheet; taking
- * the tap itself would close the sheet on pointer-down and reopen it on click.
+ * While the profiles sheet is open, `z-60` lifts the button above the sheet's overlay, where
+ * it shows a cross; otherwise `z-40` keeps it under every dialog, sheet and menu (`z-50`), so
+ * it never covers a full-screen dialog's buttons. While the sheet is open the button lets taps
+ * through to the overlay, which closes the sheet; taking the tap itself would close the sheet
+ * on pointer-down and reopen it on click.
  */
 export function MobileSidebarToggle() {
   const { openMobile, toggleSidebar } = useSidebar();
 
   return (
-    <div className="pointer-events-none sticky bottom-0 z-60 mt-auto h-16 shrink-0">
+    <div
+      className={cn(
+        "pointer-events-none sticky bottom-0 mt-auto h-16 shrink-0",
+        openMobile ? "z-60" : "z-40",
+      )}
+    >
       <button
         type="button"
         onClick={toggleSidebar}
