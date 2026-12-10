@@ -57,6 +57,11 @@ export function demoResetMessage(): string {
   return "Demo reset to the sample data";
 }
 
+/** The order list was copied to the clipboard. */
+export function orderListCopiedMessage(): string {
+  return "Order list copied";
+}
+
 export function passwordChangedMessage(): string {
   return "Password changed";
 }
