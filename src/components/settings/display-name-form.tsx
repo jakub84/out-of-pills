@@ -32,10 +32,11 @@ export function DisplayNameForm({
   const [state, formAction, isPending] = useActionState(
     async (prev: ProfileFormState, formData: FormData) => {
       // `displayName` refills the field, which React clears after a form action.
-      const result = await runSaveAction<ProfileFormState>(() => action(prev, formData), {
-        status: "idle",
-        displayName: readField(formData, "displayName"),
-      });
+      const result = await runSaveAction<ProfileFormState>(
+        () => action(prev, formData),
+        { status: "idle", displayName: readField(formData, "displayName") },
+        locale,
+      );
       if (result.status === "success") toast.success(displayNameSavedMessage(locale));
       return result;
     },

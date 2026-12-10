@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n/locales";
 import { seedDemoState } from "./sample-data";
 import { DEMO_STATE_VERSION, type DemoState } from "./state";
 
@@ -18,10 +19,11 @@ function isDemoState(value: unknown): value is DemoState {
 }
 
 /**
- * The demo stored in this tab, or fresh sample data counted on `today` when nothing valid is
- * stored (missing, unparsable, another version) or the storage is blocked.
+ * The demo stored in this tab, or fresh sample data counted on `today` and named in `locale`
+ * when nothing valid is stored (missing, unparsable, another version) or the storage is blocked.
+ * A stored demo keeps its names whatever the language now is.
  */
-export function loadDemoState(storage: DemoStorage, today: string): DemoState {
+export function loadDemoState(storage: DemoStorage, today: string, locale: Locale): DemoState {
   try {
     const stored = storage.getItem(DEMO_STORAGE_KEY);
     if (stored !== null) {
@@ -31,7 +33,7 @@ export function loadDemoState(storage: DemoStorage, today: string): DemoState {
   } catch {
     // Unparsable data or blocked storage: start from the sample data.
   }
-  return seedDemoState(today);
+  return seedDemoState(today, locale);
 }
 
 /** Keeps the demo for this tab; a blocked or full storage only loses edits on reload. */

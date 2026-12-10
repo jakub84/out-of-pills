@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProfileOverview } from "@/components/medications/profile-overview";
 import { PageLoader } from "@/components/navigation/page-loader";
+import { hasLocale } from "@/lib/i18n/locales";
 import { listMedications } from "@/lib/medications/dal";
 import { todayInWarsaw } from "@/lib/medications/stock";
 import { getCaregiver, listProfiles, type Profile } from "@/lib/profiles/dal";
@@ -20,13 +21,13 @@ export async function generateMetadata({ searchParams }: PageProps<"/[locale]">)
 }
 
 /** Main screen (mock 176:226): the selected profile and its medication stock. */
-export default function Home({ searchParams }: PageProps<"/[locale]">) {
+export default function Home({ params, searchParams }: PageProps<"/[locale]">) {
   return (
     // `relative isolate` anchors the header illustration and keeps it behind the content, above the page.
     <div className="relative isolate w-full">
       <div className="mx-auto w-full max-w-[1000px] px-4 py-8 sm:px-10 sm:py-12 lg:px-20">
         <Suspense fallback={<PageLoader />}>
-          <SelectedProfile searchParams={searchParams} />
+          <SelectedProfile params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </div>
@@ -34,7 +35,12 @@ export default function Home({ searchParams }: PageProps<"/[locale]">) {
 }
 
 /** Reads the session and searchParams, so it must stay inside the Suspense boundary above. */
-async function SelectedProfile({ searchParams }: { searchParams: PageProps<"/[locale]">["searchParams"] }) {
+async function SelectedProfile({
+  params,
+  searchParams,
+}: Pick<PageProps<"/[locale]">, "params" | "searchParams">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
   const [caregiver, profiles] = await Promise.all([getCaregiver(), listProfiles()]);
 
   if (!caregiver) redirect("/onboarding/name");
@@ -44,5 +50,7 @@ async function SelectedProfile({ searchParams }: { searchParams: PageProps<"/[lo
   const selected = selectProfile(profiles, requested);
 
   const medications = await listMedications(selected.id);
-  return <ProfileOverview profile={selected} medications={medications} today={todayInWarsaw()} />;
+  return (
+    <ProfileOverview profile={selected} medications={medications} today={todayInWarsaw()} locale={locale} />
+  );
 }

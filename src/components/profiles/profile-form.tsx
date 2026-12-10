@@ -4,6 +4,7 @@ import { ArrowLeft, Baby, Check, Heart, Plus, User, Users, type LucideIcon } fro
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import {
   PendingLink,
   useNavigationPending,
@@ -115,6 +116,7 @@ function ProfileFormFields({
 }: ProfileFormProps & { onSaved: () => void }) {
   const editing = stored !== undefined;
   const { navigate } = useNavigationPending();
+  const { locale } = useI18n();
   const paths = useWorkspacePaths();
   const [state, formAction, isPending] = useActionState(
     async (prev: ProfileFormState, formData: FormData) => {
@@ -122,12 +124,13 @@ function ProfileFormFields({
       const result = await runSaveAction(
         () => action(prev, formData),
         initialProfileFormState,
+        locale,
       );
       if (result.status === "success") {
         onSaved();
         const savedName = readField(formData, "name");
         toast.success(
-          editing ? profileUpdatedMessage(savedName) : profileCreatedMessage(savedName),
+          editing ? profileUpdatedMessage(locale, savedName) : profileCreatedMessage(locale, savedName),
         );
         navigate(result.profileId ? paths.profile(result.profileId) : paths.home);
       }

@@ -1,6 +1,10 @@
 // Order list: which medications the list offers, which are ticked by default
-// and how each copied line reads. Built from the `groupByUrgency` groups.
+// and how each copied line reads, in the page's language. Built from the
+// `groupByUrgency` groups.
 
+import { getMessages } from "@/lib/i18n";
+import { plural } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locales";
 import { formatTablets } from "./format";
 import type { StockItem } from "./stock";
 
@@ -43,10 +47,20 @@ export function clampPacks(packs: number): number {
   return Math.min(ORDER_PACKS_MAX, Math.max(ORDER_PACKS_MIN, packs));
 }
 
-/** "- Aspirin — 1 pack (28 tabl.)" / "- Aspirin — 2 packs (56 tabl.)" */
-export function formatOrderLine(name: string, packs: number, packageSize: number): string {
-  const unit = packs === 1 ? "pack" : "packs";
-  return `- ${name} — ${packs} ${unit} (${formatTablets(packs * packageSize)} tabl.)`;
+/**
+ * "- Aspirin — 1 pack (28 tabl.)" / "- Aspirin — 2 packs (56 tabl.)";
+ * Polish "- Aspirin — 1 opakowanie (28 tabl.)" / "2 opakowania" / "5 opakowań".
+ */
+export function formatOrderLine(
+  name: string,
+  packs: number,
+  packageSize: number,
+  locale: Locale,
+): string {
+  const t = getMessages(locale);
+  const unit = plural(locale, packs, t.orderList.packs);
+  const tablets = t.format.tablets(formatTablets(packs * packageSize, locale));
+  return `- ${name} — ${packs} ${unit} (${tablets})`;
 }
 
 /**
@@ -57,12 +71,13 @@ export function formatOrderLine(name: string, packs: number, packageSize: number
 export function buildOrderText<T extends OrderItem>(
   candidates: readonly T[],
   selection: ReadonlyMap<string, number>,
+  locale: Locale,
 ): string {
   const lines: string[] = [];
   for (const candidate of candidates) {
     const packs = selection.get(candidate.id);
     if (packs === undefined) continue;
-    lines.push(formatOrderLine(candidate.name, clampPacks(packs), candidate.packageSize));
+    lines.push(formatOrderLine(candidate.name, clampPacks(packs), candidate.packageSize, locale));
   }
   return lines.join("\n");
 }

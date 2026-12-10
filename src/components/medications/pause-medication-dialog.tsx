@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +65,7 @@ function PauseMedicationForm({
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { pauseMedication, resumeMedication } = useWorkspaceActions();
+  const { locale } = useI18n();
   // Live until the save succeeds, then frozen: the refreshed card must not flip the
   // direction while the dialog closes, but a retry after a stale error must send the
   // refreshed baseline (and offer the right direction).
@@ -80,10 +82,11 @@ function PauseMedicationForm({
       const result = await runSaveAction(
         () => guardSave(() => action(prev, formData)),
         initialStockFormState,
+        locale,
       );
       if (result.status === "success") {
         setFrozen(shown);
-        toast.success(successMessage(shown.name));
+        toast.success(successMessage(locale, shown.name));
         onSaved();
       }
       return result;

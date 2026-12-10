@@ -1,4 +1,5 @@
 import { ProfileAvatar } from "@/components/profiles/profile-avatar";
+import type { Locale } from "@/lib/i18n/locales";
 import { computeStock, groupByUrgency, overallUrgency } from "@/lib/medications/stock";
 import type { Medication } from "@/lib/medications/types";
 import type { Profile } from "@/lib/profiles/types";
@@ -11,16 +12,19 @@ import { StockIllustration } from "./stock-illustration";
 
 /**
  * One profile's screen (mock 176:226): header, run-out tiles and the medication stock.
- * No hooks and no data access, so the signed-in page and the demo both render it.
+ * No hooks and no data access, so the signed-in page and the demo both render it; each passes
+ * the page's `locale`.
  */
 export function ProfileOverview({
   profile,
   medications,
   today,
+  locale,
 }: {
   profile: Profile;
   medications: Medication[];
   today: string;
+  locale: Locale;
 }) {
   const items: OverviewItem[] = medications.map((medication) => ({
     id: medication.id,
@@ -69,7 +73,7 @@ export function ProfileOverview({
         </div>
       </div>
 
-      {items.length > 0 ? <RunOutTiles groups={groups} /> : null}
+      {items.length > 0 ? <RunOutTiles groups={groups} locale={locale} /> : null}
 
       <section aria-labelledby="medication-stock-heading" className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -88,7 +92,7 @@ export function ProfileOverview({
           ) : null}
         </div>
         {items.length > 0 ? (
-          <MedicationGroups groups={groups} today={today} />
+          <MedicationGroups groups={groups} today={today} locale={locale} />
         ) : (
           <NoMedications action={addButton} />
         )}

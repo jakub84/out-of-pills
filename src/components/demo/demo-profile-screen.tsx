@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { ProfileOverview } from "@/components/medications/profile-overview";
 import { PendingLink } from "@/components/navigation/navigation-pending";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { useDemo } from "./demo-provider";
  */
 export function DemoProfileScreen() {
   const { state, today } = useDemo();
+  const { locale } = useI18n();
   const paths = useWorkspacePaths();
   const requested = useSearchParams().get("profile");
   const profile = state.profiles.find((candidate) => candidate.id === requested) ?? state.profiles[0];
@@ -40,5 +42,5 @@ export function DemoProfileScreen() {
   }
 
   const medications = state.medications.filter((medication) => medication.profileId === profile.id);
-  return <ProfileOverview profile={profile} medications={medications} today={today} />;
+  return <ProfileOverview profile={profile} medications={medications} today={today} locale={locale} />;
 }

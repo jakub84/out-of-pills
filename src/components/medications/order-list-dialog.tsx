@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { orderListCopiedMessage } from "@/lib/feedback/messages";
+import type { Locale } from "@/lib/i18n/locales";
 import {
   ORDER_PACKS_MAX,
   ORDER_PACKS_MIN,
@@ -42,12 +44,12 @@ type OrderListDialogProps = { profileId: string; profileName: string; groups: Ur
 const TEXT_MIN_ROWS = 3;
 const TEXT_MAX_ROWS = 8;
 
-function textFor(groups: UrgencyGroups, choices: OrderChoices): string {
+function textFor(groups: UrgencyGroups, choices: OrderChoices, locale: Locale): string {
   const ticked = tickedOrderIds(groups, choices.ticks);
   const selection = new Map(
     [...ticked].map((id) => [id, choices.packs[id] ?? ORDER_PACKS_MIN] as const),
   );
-  return buildOrderText(orderCandidates(groups), selection);
+  return buildOrderText(orderCandidates(groups), selection, locale);
 }
 
 /**
@@ -76,13 +78,14 @@ function OrderListBody({
   profileName,
   groups,
 }: OrderListDialogProps) {
+  const { locale } = useI18n();
   const candidates = orderCandidates(groups);
   // Mounted only after the user opens the dialog, so this never runs on the server.
   const [choices, setChoices] = useState<OrderChoices>(() =>
     loadOrderChoices(() => window.sessionStorage, profileId),
   );
   // Editable; regenerated from the ticks whenever a tick or a pack count changes.
-  const [text, setText] = useState(() => textFor(groups, choices));
+  const [text, setText] = useState(() => textFor(groups, choices, locale));
   const [copyFailed, setCopyFailed] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -92,7 +95,7 @@ function OrderListBody({
   function update(next: OrderChoices) {
     setChoices(next);
     saveOrderChoices(() => window.sessionStorage, profileId, next);
-    setText(textFor(groups, next));
+    setText(textFor(groups, next, locale));
     setCopyFailed(false);
   }
 
@@ -118,7 +121,7 @@ function OrderListBody({
       textRef.current?.setSelectionRange(0, text.length);
       return;
     }
-    toast.success(orderListCopiedMessage());
+    toast.success(orderListCopiedMessage(locale));
   }
 
   const lineCount = text === "" ? 0 : text.split("\n").length;

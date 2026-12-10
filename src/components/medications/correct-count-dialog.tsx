@@ -4,6 +4,7 @@ import { useId } from "react";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,6 +67,7 @@ function CorrectCountForm({
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { correctPillCount } = useWorkspaceActions();
+  const { locale } = useI18n();
   const id = useId();
   const paused = medication.pausedOn !== null;
   // While paused this is the frozen count; the correction keeps the pause.
@@ -74,14 +76,14 @@ function CorrectCountForm({
   const form = useStockForm({
     action: correctPillCount,
     initialAmount: String(expected),
-    validate: validatePillsLeft,
-    successMessage: (counted) => countCorrectedMessage(medication.name, counted),
+    validate: (value) => validatePillsLeft(value, locale),
+    successMessage: (counted) => countCorrectedMessage(locale, medication.name, counted),
     guardSave,
     onSaved,
   });
 
   // Preview only from a valid amount: correctCount throws on non-half or negative tablets.
-  const tablets = validatePillsLeft(form.amount) ? null : (parseAmount(form.amount) as number);
+  const tablets = validatePillsLeft(form.amount, locale) ? null : (parseAmount(form.amount) as number);
   const after =
     tablets === null ? null : computeStock(correctCount(medication, today, tablets), today);
   const errorId = `${id}-error`;
@@ -99,12 +101,12 @@ function CorrectCountForm({
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal">Correct the count</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule)}
+          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule, locale)}
         </DialogDescription>
       </DialogHeader>
 
       <p className="rounded-xl border bg-card px-4 py-3 text-sm text-foreground">
-        We expect now: <span className="font-semibold">{formatTablets(expected)} tabl.</span>
+        We expect now: <span className="font-semibold">{formatTablets(expected, locale)} tabl.</span>
       </p>
 
       <div className="flex flex-col gap-3">

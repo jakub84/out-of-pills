@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useActionState } from "react";
 
 import { TextField } from "@/app/[locale]/(auth)/_components/text-field";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { readField } from "@/lib/auth/validation";
@@ -13,13 +14,15 @@ import { initialProfileFormState, type ProfileFormState } from "@/lib/profiles/f
 
 /** Onboarding step 2: the caregiver's first name. */
 export function DisplayNameForm({ defaultName }: { defaultName: string }) {
+  const { locale } = useI18n();
   const [state, formAction, isPending] = useActionState(
     (prev: ProfileFormState, formData: FormData) =>
       // `displayName` refills the field, which React clears after a form action.
-      runSaveAction<ProfileFormState>(() => saveDisplayName(prev, formData), {
-        status: "idle",
-        displayName: readField(formData, "displayName"),
-      }),
+      runSaveAction<ProfileFormState>(
+        () => saveDisplayName(prev, formData),
+        { status: "idle", displayName: readField(formData, "displayName") },
+        locale,
+      ),
     initialProfileFormState,
   );
 

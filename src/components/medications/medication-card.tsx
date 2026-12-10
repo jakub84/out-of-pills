@@ -1,5 +1,6 @@
 import { CirclePause } from "lucide-react";
 
+import type { Locale } from "@/lib/i18n/locales";
 import { dateTileParts, formatDosage, formatShortDate, formatTablets } from "@/lib/medications/format";
 import type { Schedule, Stock, StockItem, Urgency } from "@/lib/medications/stock";
 import { cn } from "@/lib/utils";
@@ -29,9 +30,17 @@ const BAR_MAX_DAYS = 60;
  * One medication card (mock 176:226): date tile, urgency dot, details, days left, bar, the
  * add-package button and the "⋯" options menu (mock 45:1930). A paused medication is muted:
  * a dash in the date tile and "Paused since …" instead of days left, bar and add-package.
- * `today` is the server's Warsaw date for the dialogs.
+ * `today` is the server's Warsaw date for the dialogs; `locale` is the page's language.
  */
-export function MedicationCard({ item, today }: { item: OverviewItem; today: string }) {
+export function MedicationCard({
+  item,
+  today,
+  locale,
+}: {
+  item: OverviewItem;
+  today: string;
+  locale: Locale;
+}) {
   const { stock } = item;
   const ranOut = stock.urgency === "ran-out";
   const paused = item.pausedOn !== null;
@@ -41,7 +50,7 @@ export function MedicationCard({ item, today }: { item: OverviewItem; today: str
   return (
     <article className="@container flex items-stretch gap-3 sm:gap-6">
       {/* Below 420px the tile moves into the box, above the name (InlineDate). */}
-      <DateTile date={tileDate} className="max-[419px]:hidden" />
+      <DateTile date={tileDate} locale={locale} className="max-[419px]:hidden" />
       {/* Timeline (mock 45:1937 / 45:1938): a dashed line through an 18px urgency dot. */}
       <div aria-hidden className="relative hidden w-[18px] shrink-0 items-center @lg:flex">
         <span className="absolute inset-y-0 left-1/2 border-l border-dashed border-border" />
@@ -58,15 +67,15 @@ export function MedicationCard({ item, today }: { item: OverviewItem; today: str
         )}
       >
         <div className="flex min-w-0 flex-col gap-2 pr-8 @3xl:pr-0">
-          <InlineDate date={tileDate} />
+          <InlineDate date={tileDate} locale={locale} />
           <h4 className="font-heading text-xl leading-6 font-bold break-words text-foreground">
             {item.name}
           </h4>
           <div className="text-sm text-muted-foreground">
             <p className="leading-[18px] font-medium">
-              {formatDosage(item.dailyDose, item.schedule)} ·{" "}
+              {formatDosage(item.dailyDose, item.schedule, locale)} ·{" "}
               <span className="font-bold text-foreground">
-                {formatTablets(stock.pillsLeft)} tabl.
+                {formatTablets(stock.pillsLeft, locale)} tabl.
               </span>{" "}
               left
             </p>
@@ -76,7 +85,7 @@ export function MedicationCard({ item, today }: { item: OverviewItem; today: str
           // Paused: no days left, no bar and no restock; the count stays frozen.
           <p className="flex w-fit items-center gap-1.5 rounded-full border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground @3xl:mb-1 @3xl:shrink-0">
             <CirclePause className="size-3.5" aria-hidden />
-            Paused since {formatShortDate(item.pausedOn)}
+            Paused since {formatShortDate(item.pausedOn, locale)}
           </p>
         ) : (
           <>
@@ -122,8 +131,16 @@ function StockSummary({ stock }: { stock: Stock }) {
 }
 
 /** Weekday and day.month of the run-out (or last covered) day; a dash when there is none. */
-function DateTile({ date, className }: { date: string | null; className?: string }) {
-  const parts = date ? dateTileParts(date) : null;
+function DateTile({
+  date,
+  locale,
+  className,
+}: {
+  date: string | null;
+  locale: Locale;
+  className?: string;
+}) {
+  const parts = date ? dateTileParts(date, locale) : null;
   return (
     <div
       aria-hidden
@@ -150,8 +167,8 @@ function DateTile({ date, className }: { date: string | null; className?: string
  * The date tile's content as one line above the name, below 420px only, where the card
  * drops the tile and the box takes the full width. Paused (no date): a dash, like the tile.
  */
-function InlineDate({ date }: { date: string | null }) {
-  const parts = date ? dateTileParts(date) : null;
+function InlineDate({ date, locale }: { date: string | null; locale: Locale }) {
+  const parts = date ? dateTileParts(date, locale) : null;
   return (
     <p aria-hidden className="flex items-baseline gap-2 min-[420px]:hidden">
       {parts ? (

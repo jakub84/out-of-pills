@@ -23,7 +23,7 @@ describe("runSaveAction", () => {
   it("returns the action result without a toast", async () => {
     const result = { status: "error", message: "The stock just changed" };
 
-    await expect(runSaveAction(async () => result, FAILED)).resolves.toBe(result);
+    await expect(runSaveAction(async () => result, FAILED, "en")).resolves.toBe(result);
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -33,9 +33,9 @@ describe("runSaveAction", () => {
       throw failure;
     };
 
-    await expect(runSaveAction(call, FAILED)).resolves.toBe(FAILED);
+    await expect(runSaveAction(call, FAILED, "en")).resolves.toBe(FAILED);
     expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(toast.error).toHaveBeenCalledWith(connectionErrorMessage());
+    expect(toast.error).toHaveBeenCalledWith(connectionErrorMessage("en"));
     expect(console.error).toHaveBeenCalledWith("Save request failed", failure);
   });
 
@@ -44,18 +44,38 @@ describe("runSaveAction", () => {
       throw new UnrecognizedActionError("Server Action was not found");
     };
 
-    await expect(runSaveAction(call, FAILED)).resolves.toBe(FAILED);
+    await expect(runSaveAction(call, FAILED, "en")).resolves.toBe(FAILED);
     expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(toast.error).toHaveBeenCalledWith(appUpdatedMessage());
+    expect(toast.error).toHaveBeenCalledWith(appUpdatedMessage("en"));
     expect(console.error).not.toHaveBeenCalled();
   });
 
   it("rethrows a Next.js redirect without a toast", async () => {
     const call = async () => redirect("/sign-in");
 
-    await expect(runSaveAction(call, FAILED)).rejects.toMatchObject({
+    await expect(runSaveAction(call, FAILED, "en")).rejects.toMatchObject({
       digest: expect.stringContaining("NEXT_REDIRECT"),
     });
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("runSaveAction in Polish", () => {
+  beforeEach(() => {
+    vi.mocked(toast.error).mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows the error toast in the page's language", async () => {
+    const call = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+
+    await expect(runSaveAction(call, FAILED, "pl")).resolves.toBe(FAILED);
+    expect(toast.error).toHaveBeenCalledWith(connectionErrorMessage("pl"));
   });
 });

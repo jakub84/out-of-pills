@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { updatePassword } from "@/app/[locale]/(auth)/actions";
 import { TextField } from "@/app/[locale]/(auth)/_components/text-field";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import {
   useNavigationPending,
   useSavedFormReset,
@@ -25,6 +26,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
 
 function ResetPasswordFields({ email, onSaved }: { email: string; onSaved: () => void }) {
   const { navigate } = useNavigationPending();
+  const { locale } = useI18n();
   // Controlled: React clears uncontrolled fields after a form action, and a failed request
   // must leave what was typed.
   const [password, setPassword] = useState("");
@@ -35,10 +37,11 @@ function ResetPasswordFields({ email, onSaved }: { email: string; onSaved: () =>
       const result = await runSaveAction(
         () => updatePassword(prev, formData),
         initialAuthFormState,
+        locale,
       );
       if (result.status === "success") {
         onSaved();
-        toast.success(passwordChangedMessage());
+        toast.success(passwordChangedMessage(locale));
         navigate("/");
       }
       return result;

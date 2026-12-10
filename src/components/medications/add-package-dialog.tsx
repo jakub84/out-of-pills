@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,29 +96,30 @@ function AddPackageForm({
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { addPackage } = useWorkspaceActions();
+  const { locale } = useI18n();
   const id = useId();
   const now = computeStock(medication, today);
   const [packageSize, setPackageSize] = useState(medication.packageSize);
 
   // The resulting count must fit the 9999 limit too, like the server action checks.
   function validate(value: string): string | undefined {
-    const error = validatePackageAmount(value);
+    const error = validatePackageAmount(value, locale);
     if (error) return error;
     const tablets = parseAmount(value) as number;
-    return validateResultingCount(addPackageToStock(medication, today, tablets).pillsCounted);
+    return validateResultingCount(addPackageToStock(medication, today, tablets).pillsCounted, locale);
   }
 
   const form = useStockForm({
     action: addPackage,
     initialAmount: String(medication.packageSize),
     validate,
-    successMessage: (added) => packageAddedMessage(medication.name, added),
+    successMessage: (added) => packageAddedMessage(locale, medication.name, added),
     guardSave,
     onSaved,
   });
 
   // Preview only from a valid amount: addPackage throws on non-half or negative tablets.
-  const tablets = validatePackageAmount(form.amount) ? null : (parseAmount(form.amount) as number);
+  const tablets = validatePackageAmount(form.amount, locale) ? null : (parseAmount(form.amount) as number);
   const after =
     tablets === null ? null : computeStock(addPackageToStock(medication, today, tablets), today);
   const extendsBy = after ? after.daysLeft - now.daysLeft : null;
@@ -153,7 +155,7 @@ function AddPackageForm({
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal">Add package</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule)}
+          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule, locale)}
         </DialogDescription>
       </DialogHeader>
 
@@ -220,9 +222,9 @@ function AddPackageForm({
         <p className="text-sm text-foreground">
           {tablets !== null && extendsBy !== null ? (
             <>
-              <span className="font-semibold">+{formatTablets(tablets)} tabl.</span>
+              <span className="font-semibold">+{formatTablets(tablets, locale)} tabl.</span>
               <span className="text-brand-subtle"> · stock lasts </span>
-              <span className="font-semibold">{formatDays(extendsBy)} longer</span>
+              <span className="font-semibold">{formatDays(extendsBy, locale)} longer</span>
             </>
           ) : (
             <span className="text-brand-subtle">Enter the tablets to add to see the result.</span>
@@ -257,7 +259,7 @@ function AddPackageForm({
           {form.isPending
             ? "Adding…"
             : tablets !== null
-              ? `Add ${formatTablets(tablets)} tabl.`
+              ? `Add ${formatTablets(tablets, locale)} tabl.`
               : "Add tablets"}
         </Button>
       </div>

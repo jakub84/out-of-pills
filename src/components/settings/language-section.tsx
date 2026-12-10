@@ -37,7 +37,7 @@ export function LanguageSection() {
     setChosen(value);
     startTransition(async () => {
       // A failed request already showed an error toast: just let the user try again.
-      const result = await runSaveAction(() => setLanguage(value), null);
+      const result = await runSaveAction(() => setLanguage(value), null, locale);
       if (result?.status === "success") {
         noteLanguageChange(value);
         window.location.reload();

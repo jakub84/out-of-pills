@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -107,6 +108,7 @@ function AddMedicationWizard({
   onSaved,
 }: AddMedicationDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { addMedication } = useWorkspaceActions();
+  const { locale } = useI18n();
   const [step, setStep] = useState<Step>(1);
   const [draft, setDraft] = useState<MedicationDraft>(initialDraft);
   const [errors, setErrors] = useState<MedicationFieldErrors>({});
@@ -129,9 +131,10 @@ function AddMedicationWizard({
       const result = await runSaveAction(
         () => guardSave(() => addMedication(prev, formData)),
         initialMedicationFormState,
+        locale,
       );
       if (result.status === "success") {
-        toast.success(medicationAddedMessage(readField(formData, "name")));
+        toast.success(medicationAddedMessage(locale, readField(formData, "name")));
         onSaved();
       } else if (result.fieldErrors) {
         const fieldErrors = result.fieldErrors;
@@ -146,7 +149,7 @@ function AddMedicationWizard({
 
   const input = draftInput(draft, today);
   const preview = previewStock(input, today);
-  const validated = validateMedication(input, today);
+  const validated = validateMedication(input, locale, today);
 
   function focusElement(id: string) {
     document.getElementById(id)?.focus();

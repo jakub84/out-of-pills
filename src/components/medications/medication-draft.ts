@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from "@/lib/i18n/locales";
 import {
   INTERVAL_DAYS_MAX,
   INTERVAL_DAYS_MIN,
@@ -157,10 +158,13 @@ export const initialDraft: MedicationDraft = {
   doseOther: "",
 };
 
+// The helpers below use the validators only as checks: an error's wording never shows, so they
+// pass DEFAULT_LOCALE rather than take the page's language.
+
 /** The package size, when valid. */
 export function packageSizeOf(draft: MedicationDraft): number | null {
   const value = draft.packageChoice === OTHER ? draft.packageOther : draft.packageChoice;
-  return validatePackageSize(value) ? null : parseAmount(value);
+  return validatePackageSize(value, DEFAULT_LOCALE) ? null : parseAmount(value);
 }
 
 /** The form values as typed (derived "left now" included). */
@@ -182,8 +186,13 @@ export function draftInput(draft: MedicationDraft, today: string): MedicationInp
 
 /** Stock as of today for a count made today, or null while the numbers or schedule are invalid. */
 export function previewStock(input: MedicationInput, today: string): Stock | null {
-  if (validatePillsLeft(input.pillsLeft) || validateDailyDose(input.dailyDose)) return null;
-  const schedule = validateSchedule(input, today);
+  if (
+    validatePillsLeft(input.pillsLeft, DEFAULT_LOCALE) ||
+    validateDailyDose(input.dailyDose, DEFAULT_LOCALE)
+  ) {
+    return null;
+  }
+  const schedule = validateSchedule(input, today, DEFAULT_LOCALE);
   const pillsCounted = parseAmount(input.pillsLeft);
   const dailyDose = parseAmount(input.dailyDose);
   if (pillsCounted === null || dailyDose === null || !schedule.ok) return null;

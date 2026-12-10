@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,6 +63,7 @@ function RemoveMedicationForm({
   onSaved: () => void;
 }) {
   const { removeMedication } = useWorkspaceActions();
+  const { locale } = useI18n();
   // Frozen once the removal succeeds, so the dialog keeps the name it opened with while it
   // closes, even if the card re-renders before it unmounts.
   const [frozen, setFrozen] = useState<RemoveDialogMedication | null>(null);
@@ -74,11 +76,12 @@ function RemoveMedicationForm({
       const result = await runSaveAction(
         () => guardSave(() => removeMedication(prev, formData)),
         initialStockFormState,
+        locale,
       );
       if (result.status === "success") {
         setFrozen(shown);
         // Before closing: the card unmounts after the revalidation, taking the dialog with it.
-        toast.success(medicationRemovedMessage(shown.name));
+        toast.success(medicationRemovedMessage(locale, shown.name));
         onSaved();
       }
       return result;

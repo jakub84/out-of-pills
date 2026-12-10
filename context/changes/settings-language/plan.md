@@ -438,35 +438,35 @@ The migration is additive (nullable column, no backfill): existing caregivers ke
 
 #### Automated
 
-- [x] 2.1 Local database rebuilds and pgTAP passes, including the new caregiver settings tests: `npx supabase db reset` then `npx supabase test db`
-- [x] 2.2 Generated types include `caregivers.language` and start with `export type`: `npm run db:types`
-- [x] 2.3 Unit tests pass: `npm test`
-- [x] 2.4 Lint passes: `npm run lint`
-- [x] 2.5 Production build passes: `npm run build`
+- [x] 2.1 Local database rebuilds and pgTAP passes, including the new caregiver settings tests: `npx supabase db reset` then `npx supabase test db` — 2f1efc8
+- [x] 2.2 Generated types include `caregivers.language` and start with `export type`: `npm run db:types` — 2f1efc8
+- [x] 2.3 Unit tests pass: `npm test` — 2f1efc8
+- [x] 2.4 Lint passes: `npm run lint` — 2f1efc8
+- [x] 2.5 Production build passes: `npm run build` — 2f1efc8
 
 #### Manual
 
-- [x] 2.6 Changing the display name in Settings shows a toast, updates the header greeting and sidebar; an empty or 41-character name shows an inline error
-- [x] 2.7 Picking Polski reloads in Polish with a Polish toast; picking English switches back with an English toast
-- [x] 2.8 After switching to Polski, signing out and signing in in a browser with `locale=en` brings Polish back
-- [x] 2.9 Settings is reachable from the sidebar footer (expanded, collapsed rail, phone sheet) and from the avatar menu
-- [x] 2.10 `/demo/settings` shows only the language section and changes the language with no Supabase request (network tab)
-- [x] 2.11 The toggle on sign-in, sign-up, forgot-password and reset-password switches the language
+- [x] 2.6 Changing the display name in Settings shows a toast, updates the header greeting and sidebar; an empty or 41-character name shows an inline error — 2f1efc8
+- [x] 2.7 Picking Polski reloads in Polish with a Polish toast; picking English switches back with an English toast — 2f1efc8
+- [x] 2.8 After switching to Polski, signing out and signing in in a browser with `locale=en` brings Polish back — 2f1efc8
+- [x] 2.9 Settings is reachable from the sidebar footer (expanded, collapsed rail, phone sheet) and from the avatar menu — 2f1efc8
+- [x] 2.10 `/demo/settings` shows only the language section and changes the language with no Supabase request (network tab) — 2f1efc8
+- [x] 2.11 The toggle on sign-in, sign-up, forgot-password and reset-password switches the language — 2f1efc8
 
 ### Phase 3: Translate shared logic
 
 #### Automated
 
-- [ ] 3.1 Unit tests pass, with new Polish cases for format, messages, order list, validation and the demo seed: `npm test`
-- [ ] 3.2 Lint passes: `npm run lint`
-- [ ] 3.3 Production build passes: `npm run build`
+- [x] 3.1 Unit tests pass, with new Polish cases for format, messages, order list, validation and the demo seed: `npm test`
+- [x] 3.2 Lint passes: `npm run lint`
+- [x] 3.3 Production build passes: `npm run build`
 
 #### Manual
 
-- [ ] 3.4 In Polish, adding a medication with a wrong value shows Polish errors (app and demo); a save shows a Polish toast
-- [ ] 3.5 In Polish, cards show Polish dates, "1,5 tabl.", and correct day plurals; the copied order list is Polish
-- [ ] 3.6 Reset demo in Polish brings "Mama", "Tata", "Ja"
-- [ ] 3.7 English output is unchanged from before this change
+- [x] 3.4 In Polish, adding a medication with a wrong value shows Polish errors (app and demo); a save shows a Polish toast
+- [x] 3.5 In Polish, cards show Polish dates, "1,5 tabl.", and correct day plurals; the copied order list is Polish
+- [x] 3.6 Reset demo in Polish brings "Mama", "Tata", "Ja"
+- [x] 3.7 English output is unchanged from before this change
 
 ### Phase 4: Translate the app screens
 

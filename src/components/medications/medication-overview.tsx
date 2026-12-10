@@ -1,15 +1,16 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 
+import type { Locale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils";
 import { MedicationCard, type OverviewItem } from "./medication-card";
-import { CARD_GROUPS, URGENCY_GROUPS, type CardGroup } from "./urgency";
+import { CARD_GROUPS, URGENCY_GROUPS, urgencyLabel, urgencyShortLabel, type CardGroup } from "./urgency";
 
 /** Cards per group, as `groupByUrgency` returns them; paused items are only in `paused`. */
 export type UrgencyGroups = Record<CardGroup, OverviewItem[]>;
 
 /** "What's running out?" tiles (mock 176:460 / 176:456 / 176:464); counts are the group sizes. */
-export function RunOutTiles({ groups }: { groups: UrgencyGroups }) {
+export function RunOutTiles({ groups, locale }: { groups: UrgencyGroups; locale: Locale }) {
   return (
     <section aria-labelledby="running-out-heading" className="flex flex-col gap-5">
       <h2
@@ -19,7 +20,7 @@ export function RunOutTiles({ groups }: { groups: UrgencyGroups }) {
         What&apos;s running out?
       </h2>
       <ul className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:gap-[30px]">
-        {URGENCY_GROUPS.map(({ key, label, shortLabel, Icon, textClass, borderClass }) => (
+        {URGENCY_GROUPS.map(({ key, Icon, textClass, borderClass }) => (
           <li
             key={key}
             className={cn(
@@ -33,8 +34,8 @@ export function RunOutTiles({ groups }: { groups: UrgencyGroups }) {
             </span>
             {/* Below 420px the three tiles share one row, so the label shortens ("≤ 14 days"). */}
             <span className="text-sm leading-5 text-brand-subtle">
-              <span className="min-[420px]:hidden">{shortLabel}</span>
-              <span className="hidden min-[420px]:inline">{label}</span>
+              <span className="min-[420px]:hidden">{urgencyShortLabel(locale, key)}</span>
+              <span className="hidden min-[420px]:inline">{urgencyLabel(locale, key)}</span>
             </span>
           </li>
         ))}
@@ -44,24 +45,32 @@ export function RunOutTiles({ groups }: { groups: UrgencyGroups }) {
 }
 
 /** Cards grouped red → yellow → green, then paused; empty groups are left out. */
-export function MedicationGroups({ groups, today }: { groups: UrgencyGroups; today: string }) {
+export function MedicationGroups({
+  groups,
+  today,
+  locale,
+}: {
+  groups: UrgencyGroups;
+  today: string;
+  locale: Locale;
+}) {
   return (
     <div className="flex flex-col gap-10">
       {CARD_GROUPS.filter(({ key }) => groups[key].length > 0).map(
-        ({ key, label, Icon, textClass }) => (
+        ({ key, Icon, textClass }) => (
           <section key={key} aria-labelledby={`group-${key}`} className="flex flex-col gap-4">
             <h3
               id={`group-${key}`}
               className={cn("flex items-center gap-2 text-sm font-bold", textClass)}
             >
               <Icon className="size-5" aria-hidden />
-              {label}
+              {urgencyLabel(locale, key)}
               <span className="font-normal">({groups[key].length})</span>
             </h3>
             <ul className="flex flex-col gap-4">
               {groups[key].map((item) => (
                 <li key={item.id}>
-                  <MedicationCard item={item} today={today} />
+                  <MedicationCard item={item} today={today} locale={locale} />
                 </li>
               ))}
             </ul>

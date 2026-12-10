@@ -1,9 +1,11 @@
 "use client";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { WEEKDAY_SHORT_NAMES, formatShortDate } from "@/lib/medications/format";
+import type { Locale } from "@/lib/i18n/locales";
+import { formatShortDate, weekdayShortNames } from "@/lib/medications/format";
 import { addDays } from "@/lib/medications/stock";
 import { CHIP_CLASS, ChipGroup, focusChipGroup } from "./chip-group";
 import {
@@ -69,10 +71,10 @@ export function focusScheduleField(ids: ScheduleFieldIds, draft: ScheduleDraft) 
 }
 
 /** "Today", "Tomorrow", then "Fri 27 Nov". */
-function nextDoseLabel(today: string, offset: number): string {
+function nextDoseLabel(today: string, offset: number, locale: Locale): string {
   if (offset === 0) return "Today";
   if (offset === 1) return "Tomorrow";
-  return formatShortDate(addDays(today, offset));
+  return formatShortDate(addDays(today, offset), locale);
 }
 
 type ScheduleFieldsProps = {
@@ -89,6 +91,8 @@ type ScheduleFieldsProps = {
  * day within the next N days, or on chosen weekdays. Shared by the add and edit forms.
  */
 export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleFieldsProps) {
+  const { locale } = useI18n();
+  const weekdayNames = weekdayShortNames(locale);
   const everyDays = validEveryDays(draft);
   const describedBy = error ? ids.error : undefined;
 
@@ -148,7 +152,7 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
                 describedBy={describedBy}
                 options={Array.from({ length: everyDays }, (_, offset) => ({
                   value: String(offset),
-                  label: nextDoseLabel(today, offset),
+                  label: nextDoseLabel(today, offset, locale),
                 }))}
                 value={String(draft.nextDoseOffset)}
                 onValueChange={(value) => onChange({ nextDoseOffset: Number(value) })}
@@ -168,7 +172,7 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
             type="multiple"
             variant="outline"
             spacing={3}
-            value={WEEKDAY_SHORT_NAMES.flatMap((_, index) =>
+            value={weekdayNames.flatMap((_, index) =>
               draft.weekdays & (1 << index) ? [String(index)] : [],
             )}
             onValueChange={(values) =>
@@ -179,7 +183,7 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
             aria-invalid={error ? true : undefined}
             className="w-full flex-wrap"
           >
-            {WEEKDAY_SHORT_NAMES.map((name, index) => (
+            {weekdayNames.map((name, index) => (
               <ToggleGroupItem
                 key={name}
                 value={String(index)}

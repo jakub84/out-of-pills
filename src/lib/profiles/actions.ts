@@ -5,12 +5,12 @@ import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth/dal";
 import { readField } from "@/lib/auth/validation";
+import { getMessages } from "@/lib/i18n";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileFormState } from "./form-state";
 import { validateDisplayName, validateProfileFields } from "./validation";
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Onboarding step 2: saves (or updates) the caller's first name, then opens step 3. */
@@ -19,23 +19,23 @@ export async function saveDisplayName(
   formData: FormData,
 ): Promise<ProfileFormState> {
   const user = await getCurrentUser();
+  // Also the account's language: the one the caregiver onboards in follows them to other
+  // devices (FR-025).
+  const locale = await getRequestLocale();
 
   const displayName = readField(formData, "displayName");
-  const nameError = validateDisplayName(displayName);
+  const nameError = validateDisplayName(displayName, locale);
   if (nameError) {
     return { status: "error", fieldErrors: { displayName: nameError }, displayName };
   }
 
   const supabase = await createClient();
-  // The language the caregiver is onboarding in becomes the account's, so it follows them
-  // to other devices (FR-025).
-  const language = await getRequestLocale();
   const { error } = await supabase
     .from("caregivers")
-    .upsert({ user_id: user.id, display_name: displayName, language }, { onConflict: "user_id" });
+    .upsert({ user_id: user.id, display_name: displayName, language: locale }, { onConflict: "user_id" });
 
   if (error) {
-    return { status: "error", message: GENERIC_ERROR, displayName };
+    return { status: "error", message: getMessages(locale).errors.generic, displayName };
   }
 
   // Refresh the onboarding layout so the header shows the new initial.
@@ -52,9 +52,10 @@ export async function updateDisplayName(
   formData: FormData,
 ): Promise<ProfileFormState> {
   const user = await getCurrentUser();
+  const locale = await getRequestLocale();
 
   const displayName = readField(formData, "displayName");
-  const nameError = validateDisplayName(displayName);
+  const nameError = validateDisplayName(displayName, locale);
   if (nameError) {
     return { status: "error", fieldErrors: { displayName: nameError }, displayName };
   }
@@ -69,7 +70,7 @@ export async function updateDisplayName(
   if (error) {
     // Keep the failure visible in the server logs; the user only sees the generic message.
     console.error("updateDisplayName update failed", error);
-    return { status: "error", message: GENERIC_ERROR, displayName };
+    return { status: "error", message: getMessages(locale).errors.generic, displayName };
   }
   // No row yet: onboarding never saved a name.
   if (data.length === 0) redirect("/onboarding/name");
@@ -99,11 +100,12 @@ export async function createProfile(
   formData: FormData,
 ): Promise<ProfileFormState> {
   await getCurrentUser();
+  const locale = await getRequestLocale();
 
   // create_profile stores the name exactly as passed.
   const { name, kind, avatarColor, avatar } = readProfileFields(formData);
 
-  const fieldErrors = validateProfileFields({ name, kind, avatarColor, avatar });
+  const fieldErrors = validateProfileFields({ name, kind, avatarColor, avatar }, locale);
   if (hasErrors(fieldErrors)) {
     return { status: "error", fieldErrors };
   }
@@ -119,7 +121,7 @@ export async function createProfile(
     if (error.code === "P0001") redirect("/onboarding/name");
     // 42501 "Not authenticated": the session ended between the check above and the call.
     if (error.code === "42501") redirect("/sign-in");
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: getMessages(locale).errors.generic };
   }
 
   // Refresh the app shell so the sidebar lists the new profile.
@@ -133,16 +135,18 @@ export async function updateProfile(
   formData: FormData,
 ): Promise<ProfileFormState> {
   await getCurrentUser();
+  const locale = await getRequestLocale();
+  const genericError = getMessages(locale).errors.generic;
 
   const profileId = readField(formData, "profileId");
   const { name, kind, avatarColor, avatar } = readProfileFields(formData);
 
-  const fieldErrors = validateProfileFields({ name, kind, avatarColor, avatar });
+  const fieldErrors = validateProfileFields({ name, kind, avatarColor, avatar }, locale);
   if (hasErrors(fieldErrors)) {
     return { status: "error", fieldErrors };
   }
   if (!UUID_PATTERN.test(profileId)) {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: genericError };
   }
 
   const supabase = await createClient();
@@ -155,11 +159,11 @@ export async function updateProfile(
   if (error) {
     // Keep the failure visible in the server logs; the user only sees the generic message.
     console.error("updateProfile update failed", error);
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: genericError };
   }
   // RLS hides profiles the caller doesn't belong to: 0 rows means deleted or not theirs.
   if (data.length === 0) {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: genericError };
   }
 
   // Refresh the app shell so the sidebar and the profile page show the new details.
@@ -176,10 +180,11 @@ export async function deleteProfile(
   formData: FormData,
 ): Promise<ProfileFormState> {
   await getCurrentUser();
+  const genericError = getMessages(await getRequestLocale()).errors.generic;
 
   const profileId = readField(formData, "profileId");
   if (!UUID_PATTERN.test(profileId)) {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: genericError };
   }
 
   const supabase = await createClient();
@@ -190,7 +195,7 @@ export async function deleteProfile(
     if (error.code === "42501") redirect("/sign-in");
     // Keep the failure visible in the server logs; the user only sees the generic message.
     console.error("deleteProfile delete_profile failed", error);
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: genericError };
   }
 
   // Refresh the app shell so the sidebar and the main page drop the profile.

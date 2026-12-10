@@ -6,6 +6,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { getMessages } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/locales";
 import type { Urgency } from "@/lib/medications/stock";
 
 /** Background of the urgency dot / bar fill (tokens from `globals.css`). */
@@ -35,49 +37,44 @@ export const urgencyTintClass: Record<Urgency, string> = {
   paused: "border-border bg-muted",
 };
 
-/** Short label of the urgency group (PRD FR-015 thresholds). */
-export const urgencyLabel: Record<Urgency, string> = {
-  "ran-out": "Not enough for a dose",
-  red: "14 days or less",
-  yellow: "30 days or less",
-  green: "More than 30 days",
-  paused: "Paused",
-};
+/** Short label of the urgency group (PRD FR-015 thresholds): "14 days or less", … */
+export function urgencyLabel(locale: Locale, urgency: Urgency): string {
+  return getMessages(locale).urgency.label[urgency];
+}
 
 export type UrgencyGroup = "red" | "yellow" | "green";
+
+/** The run-out tile's label below 420px, where three tiles share one row: "≤ 14 days", … */
+export function urgencyShortLabel(locale: Locale, group: UrgencyGroup): string {
+  return getMessages(locale).urgency.shortLabel[group];
+}
 
 /** Groups of cards on the overview: the run-out groups, then paused medications. */
 export type CardGroup = UrgencyGroup | "paused";
 
+/** A group's look; its label comes from `urgencyLabel(locale, key)`. */
 type GroupStyle<K extends CardGroup> = {
   key: K;
-  label: string;
   Icon: LucideIcon;
   textClass: string;
 };
 
 /** The run-out groups in display order (tiles and grouped cards, mock 176:226). */
-export const URGENCY_GROUPS: (GroupStyle<UrgencyGroup> & { shortLabel: string; borderClass: string })[] = [
+export const URGENCY_GROUPS: (GroupStyle<UrgencyGroup> & { borderClass: string })[] = [
   {
     key: "red",
-    label: urgencyLabel.red,
-    shortLabel: "≤ 14 days",
     Icon: MessageCircleWarning,
     textClass: urgencyTextClass.red,
     borderClass: "border-urgency-red",
   },
   {
     key: "yellow",
-    label: urgencyLabel.yellow,
-    shortLabel: "≤ 30 days",
     Icon: ClockAlert,
     textClass: urgencyTextClass.yellow,
     borderClass: "border-urgency-yellow",
   },
   {
     key: "green",
-    label: urgencyLabel.green,
-    shortLabel: "30+ days",
     Icon: AlarmClockCheck,
     textClass: urgencyTextClass.green,
     borderClass: "border-urgency-green",
@@ -89,7 +86,6 @@ export const CARD_GROUPS: GroupStyle<CardGroup>[] = [
   ...URGENCY_GROUPS,
   {
     key: "paused",
-    label: urgencyLabel.paused,
     Icon: CirclePause,
     textClass: urgencyTextClass.paused,
   },

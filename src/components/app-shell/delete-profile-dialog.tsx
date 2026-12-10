@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { useNavigationPending } from "@/components/navigation/navigation-pending";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,7 @@ function DeleteProfileForm({
   onSaved: () => void;
 }) {
   const { navigate } = useNavigationPending();
+  const { locale } = useI18n();
   const { deleteProfile } = useWorkspaceActions();
   const paths = useWorkspacePaths();
   const { setOpenMobile } = useSidebar();
@@ -86,11 +88,12 @@ function DeleteProfileForm({
       const result = await runSaveAction(
         () => guardSave(() => deleteProfile(prev, formData)),
         initialProfileFormState,
+        locale,
       );
       if (result.status === "success") {
         setFrozen(shown);
         // First: the row unmounts after the revalidation, taking the dialog with it.
-        toast.success(profileDeletedMessage(shown.name));
+        toast.success(profileDeletedMessage(locale, shown.name));
         onSaved();
         // On phones the sidebar is a sheet: close it along with the dialog.
         setOpenMobile(false);

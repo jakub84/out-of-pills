@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -184,6 +185,7 @@ function EditMedicationForm({
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { editMedication } = useWorkspaceActions();
+  const { locale } = useI18n();
   const ids = useId();
   const id = (suffix: string) => `${ids}-${suffix}`;
   const pillsRef = useRef<HTMLInputElement>(null);
@@ -202,11 +204,11 @@ function EditMedicationForm({
   const doseLabel = draft.scheduleKind === "daily" ? "Tablets per day" : "Tablets per dose";
 
   // Previews only from valid values: editStock throws on non-half or out-of-range values.
-  const dose = validateDailyDose(dailyDose) ? null : (parseAmount(dailyDose) as number);
-  const checkedSchedule = validateSchedule(scheduleInput, today);
+  const dose = validateDailyDose(dailyDose, locale) ? null : (parseAmount(dailyDose) as number);
+  const checkedSchedule = validateSchedule(scheduleInput, today, locale);
   const schedule = checkedSchedule.ok ? checkedSchedule.schedule : null;
   const typedPills =
-    manual && !validatePillsLeft(draft.pillsManual) ? (parseAmount(draft.pillsManual) as number) : null;
+    manual && !validatePillsLeft(draft.pillsManual, locale) ? (parseAmount(draft.pillsManual) as number) : null;
   // Untouched, pills left follow the dose and schedule like the server's auto mode; today's
   // count otherwise.
   const autoPills =
@@ -253,9 +255,10 @@ function EditMedicationForm({
       const result = await runSaveAction(
         () => guardSave(() => editMedication(prev, formData)),
         initialMedicationFormState,
+        locale,
       );
       if (result.status === "success") {
-        toast.success(medicationUpdatedMessage(readField(formData, "name").trim()));
+        toast.success(medicationUpdatedMessage(locale, readField(formData, "name").trim()));
         onSaved();
       } else if (result.fieldErrors) {
         showErrors(result.fieldErrors);
@@ -290,6 +293,7 @@ function EditMedicationForm({
         pillsLeft,
         ...scheduleInput,
       },
+      locale,
       today,
     );
     if (!result.ok) {
@@ -313,7 +317,7 @@ function EditMedicationForm({
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal">Edit medication</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {seed.name} · {formatDosage(seed.dailyDose, seed.schedule)}
+          {seed.name} · {formatDosage(seed.dailyDose, seed.schedule, locale)}
           {paused ? " · Paused" : ""}
         </DialogDescription>
       </DialogHeader>

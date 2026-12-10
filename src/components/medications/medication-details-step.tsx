@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { useId, type FormEvent } from "react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -310,6 +311,7 @@ export function MedicationDetailsStep({
 
 /** "Lasts N days · until Fri 13 Nov" with an urgency dot; announced as it changes. */
 function StockPreview({ preview }: { preview: Stock | null }) {
+  const { locale } = useI18n();
   return (
     <p aria-live="polite" className="flex min-w-0 items-center gap-2 text-sm text-foreground">
       {preview ? (
@@ -320,8 +322,8 @@ function StockPreview({ preview }: { preview: Stock | null }) {
           />
           {preview.runOutDate ? (
             <span>
-              Lasts <span className="font-semibold">{formatDays(preview.daysLeft)}</span> · until{" "}
-              <span className="font-semibold">{formatShortDate(preview.runOutDate)}</span>
+              Lasts <span className="font-semibold">{formatDays(preview.daysLeft, locale)}</span> · until{" "}
+              <span className="font-semibold">{formatShortDate(preview.runOutDate, locale)}</span>
             </span>
           ) : (
             <span>Not enough for a dose</span>

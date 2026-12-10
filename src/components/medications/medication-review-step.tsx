@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check } from "lucide-react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,13 +35,14 @@ export function MedicationReviewStep({
   onBack,
   onChangeField,
 }: MedicationReviewStepProps) {
+  const { locale } = useI18n();
   const tiles: { field: MedicationField; label: string; value: string }[] = [
     { field: "name", label: "Name", value: values.name },
-    { field: "pillsLeft", label: "You have now", value: `${formatTablets(values.pillsLeft)} tabl.` },
+    { field: "pillsLeft", label: "You have now", value: `${formatTablets(values.pillsLeft, locale)} tabl.` },
     {
       field: "schedule",
       label: "Dosage",
-      value: formatDosage(values.dailyDose, values.schedule),
+      value: formatDosage(values.dailyDose, values.schedule, locale),
     },
     { field: "packageSize", label: "Full package", value: `${values.packageSize} tabl.` },
   ];
@@ -67,18 +69,18 @@ export function MedicationReviewStep({
                 aria-hidden
                 className={cn("size-2 rounded-full", urgencyBgClass[stock.urgency])}
               />
-              {urgencyLabel[stock.urgency]}
+              {urgencyLabel(locale, stock.urgency)}
             </span>
           </div>
           {stock.runOutDate ? (
             <>
               <p className="font-heading text-4xl text-foreground">
-                Lasts {formatDays(stock.daysLeft)}
+                Lasts {formatDays(stock.daysLeft, locale)}
               </p>
               <p className="text-base text-brand-subtle">
                 Runs out on{" "}
                 <span className="font-semibold text-foreground">
-                  {formatLongDate(stock.runOutDate)}
+                  {formatLongDate(stock.runOutDate, locale)}
                 </span>
               </p>
             </>

@@ -2,8 +2,12 @@
  * Pure validation helpers for medications, shared by the client forms and the
  * medication server actions. Limits mirror the checks in
  * `supabase/migrations/*_medications.sql`; safe to import from client components.
+ * Error messages are in `locale` (the caller's language), with numbers formatted for it.
  */
 
+import { getMessages } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locales";
 import {
   ALL_WEEKDAYS,
   INTERVAL_DAYS_MAX,
@@ -65,20 +69,35 @@ function isHalfMultiple(amount: number): boolean {
   return Number.isInteger(amount * 2);
 }
 
+/** "Use a number from 0.5 to 50" with the bounds in the locale's format ("0,5"). */
+function numberRange(locale: Locale, min: number, max: number): string {
+  return getMessages(locale).validation.numberRange(formatNumber(locale, min), formatNumber(locale, max));
+}
+
+/** "Use whole or half tablets, e.g. 12 or 12.5" for a typical whole amount. */
+function halfTablets(locale: Locale, whole: number): string {
+  return getMessages(locale).validation.halfTablets(
+    formatNumber(locale, whole),
+    formatNumber(locale, whole + 0.5),
+  );
+}
+
 /** Returns an error message, or `undefined` when the medication name is acceptable. */
-export function validateMedicationName(name: string): string | undefined {
+export function validateMedicationName(name: string, locale: Locale): string | undefined {
+  const t = getMessages(locale).validation;
   const trimmed = name.trim();
-  if (!trimmed) return "Enter the medication name";
+  if (!trimmed) return t.medication.nameRequired;
   // Code points, like Postgres char_length().
   if (Array.from(trimmed).length > MEDICATION_NAME_MAX_LENGTH) {
-    return `Use at most ${MEDICATION_NAME_MAX_LENGTH} characters`;
+    return t.maxLength(formatNumber(locale, MEDICATION_NAME_MAX_LENGTH));
   }
   return undefined;
 }
 
 /** Tablets in a full package: a whole number from 1 to 1000. */
-export function validatePackageSize(value: string): string | undefined {
-  if (!value.trim()) return "Enter how many tablets a full package has";
+export function validatePackageSize(value: string, locale: Locale): string | undefined {
+  const t = getMessages(locale).validation;
+  if (!value.trim()) return t.medication.packageSizeRequired;
   const amount = parseAmount(value);
   if (
     amount === null ||
@@ -86,19 +105,19 @@ export function validatePackageSize(value: string): string | undefined {
     amount < PACKAGE_SIZE_MIN ||
     amount > PACKAGE_SIZE_MAX
   ) {
-    return `Use a whole number from ${PACKAGE_SIZE_MIN} to ${PACKAGE_SIZE_MAX}`;
+    return t.wholeNumberRange(formatNumber(locale, PACKAGE_SIZE_MIN), formatNumber(locale, PACKAGE_SIZE_MAX));
   }
   return undefined;
 }
 
 /** Tablets left now: 0 to 9999, whole or half tablets. */
-export function validatePillsLeft(value: string): string | undefined {
-  if (!value.trim()) return "Enter how many tablets are left";
+export function validatePillsLeft(value: string, locale: Locale): string | undefined {
+  if (!value.trim()) return getMessages(locale).validation.medication.pillsLeftRequired;
   const amount = parseAmount(value);
   if (amount === null || amount > PILLS_LEFT_MAX) {
-    return `Use a number from 0 to ${PILLS_LEFT_MAX}`;
+    return numberRange(locale, 0, PILLS_LEFT_MAX);
   }
-  if (!isHalfMultiple(amount)) return "Use whole or half tablets, e.g. 12 or 12.5";
+  if (!isHalfMultiple(amount)) return halfTablets(locale, 12);
   return undefined;
 }
 
@@ -106,33 +125,34 @@ export function validatePillsLeft(value: string): string | undefined {
  * Tablets per dose day: 0.5 to 50, whole or half tablets. `scheduleKind` only picks the
  * wording: "a day" for daily (or missing), "per dose" otherwise.
  */
-export function validateDailyDose(value: string, scheduleKind?: string): string | undefined {
+export function validateDailyDose(value: string, locale: Locale, scheduleKind?: string): string | undefined {
   if (!value.trim()) {
-    return isDailyKind(scheduleKind) ? "Enter how many tablets a day" : "Enter how many tablets per dose";
+    const t = getMessages(locale).validation.medication;
+    return isDailyKind(scheduleKind) ? t.dailyDoseRequired : t.doseRequired;
   }
   const amount = parseAmount(value);
   if (amount === null || amount < DAILY_DOSE_MIN || amount > DAILY_DOSE_MAX) {
-    return `Use a number from ${DAILY_DOSE_MIN} to ${DAILY_DOSE_MAX}`;
+    return numberRange(locale, DAILY_DOSE_MIN, DAILY_DOSE_MAX);
   }
-  if (!isHalfMultiple(amount)) return "Use whole or half tablets, e.g. 1 or 1.5";
+  if (!isHalfMultiple(amount)) return halfTablets(locale, 1);
   return undefined;
 }
 
 /** Tablets added from a package: 0.5 to 1000, whole or half tablets. */
-export function validatePackageAmount(value: string): string | undefined {
-  if (!value.trim()) return "Enter how many tablets you added";
+export function validatePackageAmount(value: string, locale: Locale): string | undefined {
+  if (!value.trim()) return getMessages(locale).validation.medication.packageAmountRequired;
   const amount = parseAmount(value);
   if (amount === null || amount < PACKAGE_AMOUNT_MIN || amount > PACKAGE_AMOUNT_MAX) {
-    return `Use a number from ${PACKAGE_AMOUNT_MIN} to ${PACKAGE_AMOUNT_MAX}`;
+    return numberRange(locale, PACKAGE_AMOUNT_MIN, PACKAGE_AMOUNT_MAX);
   }
-  if (!isHalfMultiple(amount)) return "Use whole or half tablets, e.g. 30 or 30.5";
+  if (!isHalfMultiple(amount)) return halfTablets(locale, 30);
   return undefined;
 }
 
 /** The stock a restock would produce must still fit the 9999-tablet limit. */
-export function validateResultingCount(pillsCounted: number): string | undefined {
+export function validateResultingCount(pillsCounted: number, locale: Locale): string | undefined {
   if (pillsCounted > PILLS_LEFT_MAX) {
-    return `That would be more than ${PILLS_LEFT_MAX} tablets`;
+    return getMessages(locale).validation.medication.resultTooLarge(formatNumber(locale, PILLS_LEFT_MAX));
   }
   return undefined;
 }
@@ -152,7 +172,9 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export function validateSchedule(
   input: ScheduleInput,
   today: string,
+  locale: Locale,
 ): { ok: true; schedule: Schedule } | { ok: false; error: string } {
+  const t = getMessages(locale).validation.medication;
   const kind = input.scheduleKind;
   if (isDailyKind(kind)) return { ok: true, schedule: { kind: "daily" } };
 
@@ -162,7 +184,7 @@ export function validateSchedule(
     if (!(everyDays >= INTERVAL_DAYS_MIN && everyDays <= INTERVAL_DAYS_MAX)) {
       return {
         ok: false,
-        error: `Use a whole number of days from ${INTERVAL_DAYS_MIN} to ${INTERVAL_DAYS_MAX}`,
+        error: t.everyDaysRange(formatNumber(locale, INTERVAL_DAYS_MIN), formatNumber(locale, INTERVAL_DAYS_MAX)),
       };
     }
     const nextDoseDay = (input.nextDoseDay ?? "").trim();
@@ -171,7 +193,7 @@ export function validateSchedule(
       daysBetween(today, nextDoseDay) < 0 ||
       daysBetween(today, nextDoseDay) > everyDays - 1
     ) {
-      return { ok: false, error: "Choose the next dose day" };
+      return { ok: false, error: t.nextDoseDay };
     }
     return { ok: true, schedule: { kind: "interval", everyDays, anchor: nextDoseDay } };
   }
@@ -180,12 +202,12 @@ export function validateSchedule(
     const daysInput = (input.weekdays ?? "").trim();
     const days = WHOLE_NUMBER_PATTERN.test(daysInput) ? Number(daysInput) : NaN;
     if (!(days >= 1 && days <= ALL_WEEKDAYS)) {
-      return { ok: false, error: "Choose at least one day" };
+      return { ok: false, error: t.weekdays };
     }
     return { ok: true, schedule: normalizeSchedule({ kind: "weekdays", days }) };
   }
 
-  return { ok: false, error: "Choose how often the tablets are taken" };
+  return { ok: false, error: t.scheduleKind };
 }
 
 /**
@@ -194,14 +216,15 @@ export function validateSchedule(
  */
 export function validateMedication(
   input: MedicationInput,
+  locale: Locale,
   today: string = todayInWarsaw(),
 ): { ok: true; values: MedicationValues } | { ok: false; fieldErrors: MedicationFieldErrors } {
-  const schedule = validateSchedule(input, today);
+  const schedule = validateSchedule(input, today, locale);
   const fieldErrors: MedicationFieldErrors = {
-    name: validateMedicationName(input.name),
-    packageSize: validatePackageSize(input.packageSize),
-    pillsLeft: validatePillsLeft(input.pillsLeft),
-    dailyDose: validateDailyDose(input.dailyDose, input.scheduleKind),
+    name: validateMedicationName(input.name, locale),
+    packageSize: validatePackageSize(input.packageSize, locale),
+    pillsLeft: validatePillsLeft(input.pillsLeft, locale),
+    dailyDose: validateDailyDose(input.dailyDose, locale, input.scheduleKind),
     schedule: schedule.ok ? undefined : schedule.error,
   };
   if (
@@ -257,15 +280,16 @@ export type MedicationEditValues = {
  */
 export function validateMedicationEdit(
   input: MedicationEditInput,
+  locale: Locale,
   today: string = todayInWarsaw(),
 ): { ok: true; values: MedicationEditValues } | { ok: false; fieldErrors: MedicationFieldErrors } {
   const manual = input.pillsMode === "manual";
-  const schedule = validateSchedule(input, today);
+  const schedule = validateSchedule(input, today, locale);
   const fieldErrors: MedicationFieldErrors = {
-    name: validateMedicationName(input.name),
-    packageSize: validatePackageSize(input.packageSize),
-    pillsLeft: manual ? validatePillsLeft(input.pillsLeft) : undefined,
-    dailyDose: validateDailyDose(input.dailyDose, input.scheduleKind),
+    name: validateMedicationName(input.name, locale),
+    packageSize: validatePackageSize(input.packageSize, locale),
+    pillsLeft: manual ? validatePillsLeft(input.pillsLeft, locale) : undefined,
+    dailyDose: validateDailyDose(input.dailyDose, locale, input.scheduleKind),
     schedule: schedule.ok ? undefined : schedule.error,
   };
   if (

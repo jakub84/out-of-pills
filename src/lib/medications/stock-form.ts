@@ -1,14 +1,11 @@
-// The stock dialogs' hidden baseline fields and the messages for a request that cannot be
-// applied. Pure; shared by the server actions and the demo, so both refuse the same requests.
+// The stock dialogs' hidden baseline fields. Pure; shared by the server actions and the demo,
+// so both refuse the same requests. The messages for a request that cannot be applied are
+// `getMessages(locale).errors` (generic, stale, dayChanged).
 
 import { readField } from "@/lib/auth/validation";
 import { sameColumns, scheduleFromColumns } from "./schedule-columns";
 import type { StockInput } from "./stock";
 import { parseAmount } from "./validation";
-
-export const GENERIC_ERROR = "Something went wrong. Please try again.";
-export const STALE_ERROR = "The stock just changed — check the numbers and try again.";
-export const DAY_CHANGED_ERROR = "The day just changed — check the numbers and try again.";
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
