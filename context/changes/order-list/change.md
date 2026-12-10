@@ -1,7 +1,7 @@
 ---
 change_id: order-list
 title: Order list
-status: implementing
+status: implemented
 created: 2026-12-10
 updated: 2026-12-10
 archived_at: null

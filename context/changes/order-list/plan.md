@@ -209,16 +209,16 @@ None. There are no schema or data changes.
 
 #### Automated
 
-- [x] 2.1 `npm test` passes
-- [x] 2.2 `npm run lint` passes, including the demo import boundaries
-- [x] 2.3 `npm run build` passes
+- [x] 2.1 `npm test` passes — a5bb4d0
+- [x] 2.2 `npm run lint` passes, including the demo import boundaries — a5bb4d0
+- [x] 2.3 `npm run build` passes — a5bb4d0
 
 #### Manual
 
-- [x] 2.4 Signed in, on a profile with red, ran-out, yellow, green and paused medications: the dialog opens with only the red and ran-out rows ticked, the rows are in the on-screen order, and the preview matches the line format
-- [x] 2.5 Ticking a yellow and a paused medication adds their lines in candidate order; −/+ changes "1 pack (N tabl.)" to "2 packs (2N tabl.)"; Copy is disabled with nothing ticked
-- [x] 2.6 Copy on the Vercel preview (HTTPS) puts the exact preview text on the clipboard, shows "Order list copied" and closes the dialog; reopening starts again from the red ticks
-- [x] 2.7 On a plain-HTTP origin (e.g. the dev server opened from a phone over the LAN), Copy keeps the dialog open, selects the preview text and shows the inline note
-- [x] 2.8 In `/demo` the dialog works the same on the sample data, and no request goes to Supabase (network tab)
-- [x] 2.9 Under 420px, the header row wraps cleanly, and the dialog rows and stepper fit without horizontal scrolling
-- [x] 2.10 A profile with no medications shows no Order list button
+- [x] 2.4 Signed in, on a profile with red, ran-out, yellow, green and paused medications: the dialog opens with only the red and ran-out rows ticked, the rows are in the on-screen order, and the preview matches the line format — a5bb4d0
+- [x] 2.5 Ticking a yellow and a paused medication adds their lines in candidate order; −/+ changes "1 pack (N tabl.)" to "2 packs (2N tabl.)"; Copy is disabled with nothing ticked — a5bb4d0
+- [x] 2.6 Copy on the Vercel preview (HTTPS) puts the exact preview text on the clipboard, shows "Order list copied" and closes the dialog; reopening starts again from the red ticks — a5bb4d0
+- [x] 2.7 On a plain-HTTP origin (e.g. the dev server opened from a phone over the LAN), Copy keeps the dialog open, selects the preview text and shows the inline note — a5bb4d0
+- [x] 2.8 In `/demo` the dialog works the same on the sample data, and no request goes to Supabase (network tab) — a5bb4d0
+- [x] 2.9 Under 420px, the header row wraps cleanly, and the dialog rows and stepper fit without horizontal scrolling — a5bb4d0
+- [x] 2.10 A profile with no medications shows no Order list button — a5bb4d0
