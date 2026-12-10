@@ -9,6 +9,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { WorkspaceProvider, type WorkspaceActions } from "@/components/workspace/workspace-provider";
+import { setLanguage } from "@/lib/i18n/actions";
 import {
   addMedication,
   addPackage,
@@ -32,6 +33,7 @@ const SERVER_ACTIONS: WorkspaceActions = {
   createProfile,
   updateProfile,
   deleteProfile,
+  setLanguage,
 };
 
 /**

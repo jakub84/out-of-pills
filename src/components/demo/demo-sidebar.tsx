@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { ProfileNav } from "@/components/app-shell/profile-nav";
 import { SidebarFrame } from "@/components/app-shell/sidebar-frame";
+import { SidebarSettingsLink } from "@/components/settings/settings-links";
 import { Button } from "@/components/ui/button";
 import { buildProfileNavItems } from "@/lib/profiles/nav-items";
 import { DemoReady, useDemo, useDemoControls } from "./demo-provider";
@@ -20,8 +21,8 @@ function DemoProfileNav() {
 }
 
 /**
- * Demo sidebar: the demo profiles with their running-out dots, and Reset demo / Create account
- * where the signed-in app shows the account.
+ * Demo sidebar: the demo profiles with their running-out dots, and Settings / Reset demo /
+ * Create account where the signed-in app shows the account.
  */
 export function DemoSidebar() {
   const { reset, exit } = useDemoControls();
@@ -38,6 +39,7 @@ export function DemoSidebar() {
       }
       footer={
         <div className="flex flex-col gap-1 group-data-[collapsible=icon]:items-center">
+          <SidebarSettingsLink className={FOOTER_BUTTON_CLASS} />
           <Button
             type="button"
             variant="link"

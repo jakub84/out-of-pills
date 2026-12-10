@@ -25,7 +25,7 @@ milestone_status: open
 - **Intent:** Deliver the full v1 MVP flow from the PRD — a caregiver signs up, creates profiles, adds medications and always sees how many pills are left and when each one runs out — plus a public demo mode, before the 2026-11-27 deadline.
 - **Source materials:** `context/foundation/prd.md` (v1)
 - **Done when:** every F-NN and S-NN below is `done`.
-- **Scope anchors:** FR-001–FR-015, FR-019–FR-023 (all must-have FRs; FR-023 added 2026-12-10); US-01. FR-016–FR-018 (nice-to-have) are out of scope — see `## Parked`.
+- **Scope anchors:** FR-001–FR-015, FR-019–FR-025 (all must-have FRs; FR-023–FR-025 added 2026-12-10); US-01. FR-016–FR-018 (nice-to-have) are out of scope — see `## Parked`.
 
 ## Vision recap
 
@@ -54,6 +54,7 @@ People taking many medications only notice they are running out when a medicatio
 | S-10 | demo-mode                  | try the app without signing in on pre-filled sample data that is never persisted     | S-05, S-06, S-07, S-08, S-09, S-11 | FR-020                        | done |
 | S-11 | profile-avatars            | optionally choose a ready-made avatar, matching the profile type, when creating a profile | S-02                         | FR-021                         | done |
 | S-12 | order-list                 | get a copyable list of medications to order for the selected profile: red ones automatically, others added by choice | S-03                         | FR-023                         | done |
+| S-13 | settings-language          | change their display name and switch the whole app between English and Polish in Settings | S-02, S-10                   | FR-024, FR-025                 | in-progress |
 
 ## Streams
 
@@ -66,6 +67,7 @@ Navigation aid — groups items that share a Prerequisites chain. Canonical orde
 | C      | Access & reach         | `F-01` → `S-04`                         | Runs alongside Stream A; Google sign-in needs the public URL from `F-01`.             |
 | D      | Housekeeping & demo    | `S-11` → `S-08` → `S-10`                | Joins Stream A at `S-03`; demo comes last so it reflects the full feature set.        |
 | E      | Ordering               | `S-12`                                  | Joins Stream A at `S-03`; added after the demo, so the demo must gain the list too.   |
+| F      | Settings & language    | `S-13`                                  | Joins after `S-02` and `S-10`; the translation covers every screen, the demo included. |
 
 ## Baseline
 
@@ -245,6 +247,18 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Risk:** Added after the demo (S-10), so the list must also work on demo data without writing anything; the automatic threshold must stay the same red rule as the profile marker, or the two will disagree.
 - **Status:** done
 
+### S-13: Settings with display name and language
+
+- **Outcome:** user can open Settings from the sidebar or the avatar menu, change their display name, and switch the whole app between English and Polish; the language follows them to other devices, and the signed-out screens and the demo can switch it too.
+- **Change ID:** settings-language
+- **PRD refs:** FR-024, FR-025
+- **Prerequisites:** S-02, S-10
+- **Parallel with:** S-04
+- **Blockers:** —
+- **Unknowns:** —
+- **Risk:** A full translation touches every screen, so English text can slip back in later; the language must reach static shells without reading cookies during render, and the demo must switch it without writing to Supabase.
+- **Status:** in-progress
+
 ## Backlog Handoff
 
 | Roadmap ID | Change ID                  | Suggested issue title                                   | Ready for `/10x-plan` | Notes | Issue |
@@ -262,6 +276,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-10       | demo-mode                  | Demo mode without signing in                            | no                    | Needs S-05–S-09, S-11 | #18 |
 | S-11       | profile-avatars            | Choose an avatar when creating a profile                | yes                   | Plan: `context/changes/profile-avatars/plan.md` | #22 |
 | S-12       | order-list                 | Copy a list of medications to order                     | yes                   | Run `/10x-plan order-list` | — |
+| S-13       | settings-language          | Settings: display name and English/Polish language      | yes                   | Plan: `context/changes/settings-language/plan.md` | — |
 
 ## Open Roadmap Questions
 

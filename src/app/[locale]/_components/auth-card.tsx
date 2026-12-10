@@ -2,11 +2,13 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 
 /**
  * Shared shell of the auth and password-reset screens (mock 176:552): thin teal top border, white page,
- * centred card with a grey border, holding the wordmark and mascot, then the screen's content. An optional
- * `aside` sits to the right of the card on wide screens (the sign-in intro).
+ * centred card with a grey border, holding the wordmark and mascot, then the screen's content, and the
+ * "English · Polski" language toggle at the bottom. An optional `aside` sits to the right of the card on
+ * wide screens (the sign-in intro).
  */
 export function AuthCard({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
@@ -25,6 +27,7 @@ export function AuthCard({ children, aside }: { children: ReactNode; aside?: Rea
             />
           </div>
           <div className="w-full">{children}</div>
+          <LanguageToggle />
         </main>
         {aside ? <div className="hidden lg:block lg:pt-8">{aside}</div> : null}
       </div>

@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { getCurrentUser } from "@/lib/auth/dal";
+import { hasLocale } from "@/lib/i18n/locales";
 import { createClient } from "@/lib/supabase/server";
 import type { Caregiver, Profile } from "./types";
 import { isAvatarColor, isProfileAvatar, isProfileKind } from "./validation";
@@ -20,12 +21,14 @@ export const getCaregiver = cache(async (): Promise<Caregiver | null> => {
 
   const { data, error } = await supabase
     .from("caregivers")
-    .select("display_name")
+    .select("display_name, language")
     .eq("user_id", user.id)
     .maybeSingle();
 
   if (error) throw new Error(`Failed to load caregiver: ${error.message}`);
-  return data ? { displayName: data.display_name } : null;
+  if (!data) return null;
+  // The migration's check constraint guarantees the value; the guard only narrows the type.
+  return { displayName: data.display_name, language: hasLocale(data.language) ? data.language : null };
 });
 
 /**

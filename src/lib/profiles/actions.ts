@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth/dal";
 import { readField } from "@/lib/auth/validation";
+import { getRequestLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileFormState } from "./form-state";
 import { validateDisplayName, validateProfileFields } from "./validation";
@@ -26,9 +27,12 @@ export async function saveDisplayName(
   }
 
   const supabase = await createClient();
+  // The language the caregiver is onboarding in becomes the account's, so it follows them
+  // to other devices (FR-025).
+  const language = await getRequestLocale();
   const { error } = await supabase
     .from("caregivers")
-    .upsert({ user_id: user.id, display_name: displayName }, { onConflict: "user_id" });
+    .upsert({ user_id: user.id, display_name: displayName, language }, { onConflict: "user_id" });
 
   if (error) {
     return { status: "error", message: GENERIC_ERROR, displayName };
@@ -37,6 +41,42 @@ export async function saveDisplayName(
   // Refresh the onboarding layout so the header shows the new initial.
   revalidatePath("/[locale]/onboarding", "layout");
   redirect("/onboarding/profile");
+}
+
+/**
+ * Settings (FR-024): saves a new first name and stays on the page; the form confirms it.
+ * The saved name comes back in `displayName`, so the field keeps it after React resets the form.
+ */
+export async function updateDisplayName(
+  _prevState: ProfileFormState,
+  formData: FormData,
+): Promise<ProfileFormState> {
+  const user = await getCurrentUser();
+
+  const displayName = readField(formData, "displayName");
+  const nameError = validateDisplayName(displayName);
+  if (nameError) {
+    return { status: "error", fieldErrors: { displayName: nameError }, displayName };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("caregivers")
+    .update({ display_name: displayName })
+    .eq("user_id", user.id)
+    .select("user_id");
+
+  if (error) {
+    // Keep the failure visible in the server logs; the user only sees the generic message.
+    console.error("updateDisplayName update failed", error);
+    return { status: "error", message: GENERIC_ERROR, displayName };
+  }
+  // No row yet: onboarding never saved a name.
+  if (data.length === 0) redirect("/onboarding/name");
+
+  // Refresh the app shell so the header greeting and the sidebar show the new name.
+  revalidatePath("/", "layout");
+  return { status: "success", displayName };
 }
 
 /** The profile form's fields; readField trims, and an empty `avatar` means "No avatar". */

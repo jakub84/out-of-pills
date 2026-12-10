@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Josefin_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { I18nProvider } from "@/components/i18n/i18n-provider";
 import { NavigationPendingProvider } from "@/components/navigation/navigation-pending";
+import { LanguageToast } from "@/components/settings/language-toast";
 import { Toaster } from "@/components/ui/sonner";
 import { hasLocale, LOCALES } from "@/lib/i18n/locales";
 import "../globals.css";
@@ -48,6 +49,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
         <I18nProvider locale={locale}>
           <NavigationPendingProvider>{children}</NavigationPendingProvider>
           <Toaster />
+          {/* After the Toaster, so it is listening when the toast fires on mount. */}
+          <LanguageToast />
         </I18nProvider>
       </body>
     </html>

@@ -1,5 +1,7 @@
 // Wording of every save toast, kept in one place.
 
+import { getMessages } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/locales";
 import { formatTablets } from "@/lib/medications/format";
 
 /** "Aspirin added" */
@@ -50,6 +52,16 @@ export function profileUpdatedMessage(name: string): string {
 /** "Profile Mom deleted" */
 export function profileDeletedMessage(name: string): string {
   return `Profile ${name} deleted`;
+}
+
+/** "Display name saved", after a new name is saved in Settings. */
+export function displayNameSavedMessage(locale: Locale): string {
+  return getMessages(locale).feedback.displayNameSaved;
+}
+
+/** "The app is now in English": shown in the newly chosen language, after the reload. */
+export function languageChangedMessage(locale: Locale): string {
+  return getMessages(locale).feedback.languageChanged;
 }
 
 /** Reset demo brought the sample profiles and medications back. */

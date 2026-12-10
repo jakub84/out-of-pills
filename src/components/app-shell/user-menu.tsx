@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 
+import { SettingsMenuItem } from "@/components/settings/settings-links";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,8 +34,9 @@ export async function UserGreeting() {
 }
 
 /**
- * Header avatar (the caregiver's initial) opening a menu with their name, email and
- * "Sign out". Hidden on phones, where the sidebar sheet has the same details and sign-out.
+ * Header avatar (the caregiver's initial) opening a menu with their name, email,
+ * "Settings" and "Sign out". Hidden on phones, where the sidebar sheet has the same details,
+ * Settings and sign-out.
  * Reads the session: render it inside `<Suspense>`.
  */
 export async function UserMenu() {
@@ -65,6 +67,7 @@ export async function UserMenu() {
           <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <SettingsMenuItem />
         {/* A plain form posting to the sign-out route; the item submits it on click or Enter. */}
         <form method="post" action="/auth/sign-out">
           <DropdownMenuItem asChild>

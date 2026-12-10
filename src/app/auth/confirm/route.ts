@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 
+import { syncLocaleFromAccount } from "@/lib/i18n/sync";
 import { createClient } from "@/lib/supabase/server";
 
 type LinkType = "email" | "recovery";
@@ -35,8 +36,10 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && isLinkType(type)) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     if (!error) {
+      // The account's language replaces this browser's guess before the redirect.
+      if (data.user) await syncLocaleFromAccount(supabase, data.user.id);
       redirect(next);
     }
   }

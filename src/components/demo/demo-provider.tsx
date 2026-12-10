@@ -20,6 +20,8 @@ import { seedDemoState } from "@/lib/demo/sample-data";
 import type { DemoState } from "@/lib/demo/state";
 import { clearDemoState, loadDemoState, saveDemoState } from "@/lib/demo/storage";
 import { demoResetMessage } from "@/lib/feedback/messages";
+import { writeLocaleCookie } from "@/lib/i18n/cookie";
+import type { LanguageResult, Locale } from "@/lib/i18n/locales";
 import { todayInWarsaw } from "@/lib/medications/stock";
 
 type Demo = {
@@ -66,6 +68,15 @@ function createDemoStore(): DemoStore {
 const notLoadedOnServer = () => null;
 
 /**
+ * The demo's language switch: only this browser's cookie changes. The language is not part of
+ * the demo store, and nothing reaches Supabase.
+ */
+async function demoSetLanguage(locale: Locale): Promise<LanguageResult> {
+  writeLocaleCookie(locale);
+  return { status: "success" };
+}
+
+/**
  * The demo mutations as workspace actions. Each runs against the latest state, so quick
  * submits never start from the same one, and saves the result for the tab.
  */
@@ -94,6 +105,7 @@ function demoActions(store: DemoStore): WorkspaceActions {
     createProfile: action(mutations.createProfile),
     updateProfile: action(mutations.updateProfile),
     deleteProfile: action(mutations.deleteProfile),
+    setLanguage: demoSetLanguage,
   };
 }
 

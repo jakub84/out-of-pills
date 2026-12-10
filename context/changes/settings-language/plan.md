@@ -423,35 +423,35 @@ The migration is additive (nullable column, no backfill): existing caregivers ke
 
 #### Automated
 
-- [x] 1.1 Unit tests pass for `plural`, `formatNumber`, `negotiateLocale` and the proxy locale helper: `npm test`
-- [x] 1.2 Lint passes: `npm run lint`
-- [x] 1.3 Production build passes and prerenders both `en` and `pl` shells: `npm run build`
+- [x] 1.1 Unit tests pass for `plural`, `formatNumber`, `negotiateLocale` and the proxy locale helper: `npm test` — 12e1b3b
+- [x] 1.2 Lint passes: `npm run lint` — 12e1b3b
+- [x] 1.3 Production build passes and prerenders both `en` and `pl` shells: `npm run build` — 12e1b3b
 
 #### Manual
 
-- [x] 1.4 Every existing screen (sign-in, onboarding, profiles, medications, demo) works as before at unchanged URLs, signed in and out
-- [x] 1.5 A fresh browser with Polish preferred gets `locale=pl`, and `<html lang="pl">` is set; with English preferred it gets `en`
-- [x] 1.6 Session refresh and auth redirects still work (sign in, sign out, open a protected URL signed out)
-- [x] 1.7 The glossary in `glossary.md` is reviewed and approved by the user
+- [x] 1.4 Every existing screen (sign-in, onboarding, profiles, medications, demo) works as before at unchanged URLs, signed in and out — 12e1b3b
+- [x] 1.5 A fresh browser with Polish preferred gets `locale=pl`, and `<html lang="pl">` is set; with English preferred it gets `en` — 12e1b3b
+- [x] 1.6 Session refresh and auth redirects still work (sign in, sign out, open a protected URL signed out) — 12e1b3b
+- [x] 1.7 The glossary in `glossary.md` is reviewed and approved by the user — 12e1b3b
 
 ### Phase 2: Settings, display name & language switch
 
 #### Automated
 
-- [ ] 2.1 Local database rebuilds and pgTAP passes, including the new caregiver settings tests: `npx supabase db reset` then `npx supabase test db`
-- [ ] 2.2 Generated types include `caregivers.language` and start with `export type`: `npm run db:types`
-- [ ] 2.3 Unit tests pass: `npm test`
-- [ ] 2.4 Lint passes: `npm run lint`
-- [ ] 2.5 Production build passes: `npm run build`
+- [x] 2.1 Local database rebuilds and pgTAP passes, including the new caregiver settings tests: `npx supabase db reset` then `npx supabase test db`
+- [x] 2.2 Generated types include `caregivers.language` and start with `export type`: `npm run db:types`
+- [x] 2.3 Unit tests pass: `npm test`
+- [x] 2.4 Lint passes: `npm run lint`
+- [x] 2.5 Production build passes: `npm run build`
 
 #### Manual
 
-- [ ] 2.6 Changing the display name in Settings shows a toast, updates the header greeting and sidebar; an empty or 41-character name shows an inline error
-- [ ] 2.7 Picking Polski reloads in Polish with a Polish toast; picking English switches back with an English toast
-- [ ] 2.8 After switching to Polski, signing out and signing in in a browser with `locale=en` brings Polish back
-- [ ] 2.9 Settings is reachable from the sidebar footer (expanded, collapsed rail, phone sheet) and from the avatar menu
-- [ ] 2.10 `/demo/settings` shows only the language section and changes the language with no Supabase request (network tab)
-- [ ] 2.11 The toggle on sign-in, sign-up, forgot-password and reset-password switches the language
+- [x] 2.6 Changing the display name in Settings shows a toast, updates the header greeting and sidebar; an empty or 41-character name shows an inline error
+- [x] 2.7 Picking Polski reloads in Polish with a Polish toast; picking English switches back with an English toast
+- [x] 2.8 After switching to Polski, signing out and signing in in a browser with `locale=en` brings Polish back
+- [x] 2.9 Settings is reachable from the sidebar footer (expanded, collapsed rail, phone sheet) and from the avatar menu
+- [x] 2.10 `/demo/settings` shows only the language section and changes the language with no Supabase request (network tab)
+- [x] 2.11 The toggle on sign-in, sign-up, forgot-password and reset-password switches the language
 
 ### Phase 3: Translate shared logic
 

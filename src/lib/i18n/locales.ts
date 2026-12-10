@@ -21,3 +21,12 @@ export const LOCALE_COOKIE_OPTIONS = {
 export function hasLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }
+
+/**
+ * Each language's name in that language ("English", "Polski"), so a reader can find their own
+ * whatever the page's language is. The same in every dictionary, hence kept here.
+ */
+export const LOCALE_NAMES: Record<Locale, string> = { en: "English", pl: "Polski" };
+
+/** Outcome of saving a language choice (the workspace's `setLanguage`). */
+export type LanguageResult = { status: "success" } | { status: "error"; message: string };

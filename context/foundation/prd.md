@@ -119,6 +119,13 @@ MVP flow (v1): 1) user signs up (email + password or Google) → 2) user creates
 - FR-023: User can get a list of medications to order for the selected profile, as plain text to copy (e.g. into a notes app or an email): medications that are red (≤ 14 days) or have run out are on it automatically, and the user can add any other medication of the profile to it. Priority: must-have
   > Added 2026-12-10 (user decision): one profile at a time, not the whole family; red is the automatic threshold, the same as the profile marker (FR-019).
 
+### Settings
+
+- FR-024: User can change their display name in Settings. Priority: must-have
+  > Added 2026-12-10 (user decision): the name shown in the header greeting and the sidebar, first entered at onboarding.
+- FR-025: User can switch the app language between English and Polish in Settings; signed-out screens and the demo can switch it too. Priority: must-have
+  > Added 2026-12-10 (user decision): a full translation of the UI; the language is stored on the account so it follows the user across devices, and a first visit follows the browser's preferred language. The auth e-mails stay in English.
+
 ### Later (outside v1)
 
 - FR-016: User can share a profile with another caregiver by email invitation. Priority: nice-to-have

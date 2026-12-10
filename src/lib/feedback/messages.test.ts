@@ -4,6 +4,8 @@ import {
   appUpdatedMessage,
   connectionErrorMessage,
   countCorrectedMessage,
+  displayNameSavedMessage,
+  languageChangedMessage,
   medicationAddedMessage,
   medicationPausedMessage,
   medicationRemovedMessage,
@@ -52,6 +54,16 @@ describe("toast messages", () => {
 
   it("confirms a deleted profile", () => {
     expect(profileDeletedMessage("Mom")).toBe("Profile Mom deleted");
+  });
+
+  it("confirms a saved display name, in both languages", () => {
+    expect(displayNameSavedMessage("en")).toBe("Display name saved");
+    expect(displayNameSavedMessage("pl")).toBe("Zapisano imię");
+  });
+
+  it("confirms a changed language, in the new language", () => {
+    expect(languageChangedMessage("en")).toBe("The app is now in English");
+    expect(languageChangedMessage("pl")).toBe("Aplikacja jest teraz po polsku");
   });
 
   it("confirms a changed password", () => {

@@ -9,6 +9,7 @@ describe("workspacePaths", () => {
     expect(paths.profile("abc")).toBe("/?profile=abc");
     expect(paths.newProfile).toBe("/profiles/new");
     expect(paths.editProfile("abc")).toBe("/profiles/abc/edit");
+    expect(paths.settings).toBe("/settings");
   });
 
   it("builds the demo's hrefs under /demo", () => {
@@ -17,6 +18,7 @@ describe("workspacePaths", () => {
     expect(paths.profile("abc")).toBe("/demo?profile=abc");
     expect(paths.newProfile).toBe("/demo/profiles/new");
     expect(paths.editProfile("abc")).toBe("/demo/profiles/abc/edit");
+    expect(paths.settings).toBe("/demo/settings");
   });
 
   it("encodes ids", () => {

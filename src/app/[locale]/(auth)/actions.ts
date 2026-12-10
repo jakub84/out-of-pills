@@ -11,6 +11,7 @@ import {
   validatePassword,
   validatePasswordConfirmation,
 } from "@/lib/auth/validation";
+import { syncLocaleFromAccount } from "@/lib/i18n/sync";
 import { createClient } from "@/lib/supabase/server";
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
@@ -84,7 +85,7 @@ export async function signIn(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     if (error.code === "email_not_confirmed") {
@@ -101,6 +102,8 @@ export async function signIn(
     return { status: "error", message: GENERIC_ERROR, email };
   }
 
+  // The account's language replaces this browser's guess before the app opens.
+  await syncLocaleFromAccount(supabase, data.user.id);
   redirect("/");
 }
 
