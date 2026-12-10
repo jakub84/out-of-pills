@@ -18,8 +18,8 @@ export function RunOutTiles({ groups }: { groups: UrgencyGroups }) {
       >
         What&apos;s running out?
       </h2>
-      <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3 sm:flex sm:flex-wrap sm:gap-[30px]">
-        {URGENCY_GROUPS.map(({ key, label, Icon, textClass, borderClass }) => (
+      <ul className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:gap-[30px]">
+        {URGENCY_GROUPS.map(({ key, label, shortLabel, Icon, textClass, borderClass }) => (
           <li
             key={key}
             className={cn(
@@ -31,7 +31,11 @@ export function RunOutTiles({ groups }: { groups: UrgencyGroups }) {
             <span className="font-heading text-2xl leading-6 font-bold text-foreground">
               {groups[key].length}
             </span>
-            <span className="text-sm leading-5 text-brand-subtle">{label}</span>
+            {/* Below 420px the three tiles share one row, so the label shortens ("≤ 14 days"). */}
+            <span className="text-sm leading-5 text-brand-subtle">
+              <span className="min-[420px]:hidden">{shortLabel}</span>
+              <span className="hidden min-[420px]:inline">{label}</span>
+            </span>
           </li>
         ))}
       </ul>
