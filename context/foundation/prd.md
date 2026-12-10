@@ -116,6 +116,8 @@ MVP flow (v1): 1) user signs up (email + password or Google) → 2) user creates
   > Socrates: Counter-argument considered: "the run-out date is too late — what matters is when to get the prescription." Resolution: keep the run-out date; the early-warning buffer comes from the colour thresholds (FR-015).
 - FR-015: User can recognise urgency at a glance through colour thresholds (red ≤ 14 days, yellow ≤ 30 days, green above) next to the days-left count. Priority: must-have
   > Socrates: Counter-argument considered: "7 days is too little to get a prescription." Resolution: thresholds raised to red ≤ 14 days, yellow ≤ 30 days.
+- FR-023: User can get a list of medications to order for the selected profile, as plain text to copy (e.g. into a notes app or an email): medications that are red (≤ 14 days) or have run out are on it automatically, and the user can add any other medication of the profile to it. Priority: must-have
+  > Added 2026-12-10 (user decision): one profile at a time, not the whole family; red is the automatic threshold, the same as the profile marker (FR-019).
 
 ### Later (outside v1)
 

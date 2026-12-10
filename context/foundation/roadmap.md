@@ -3,7 +3,7 @@ project: Out of Pills
 version: 1
 status: draft
 created: 2026-11-04
-updated: 2026-12-09
+updated: 2026-12-10
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -25,7 +25,7 @@ milestone_status: open
 - **Intent:** Deliver the full v1 MVP flow from the PRD — a caregiver signs up, creates profiles, adds medications and always sees how many pills are left and when each one runs out — plus a public demo mode, before the 2026-11-27 deadline.
 - **Source materials:** `context/foundation/prd.md` (v1)
 - **Done when:** every F-NN and S-NN below is `done`.
-- **Scope anchors:** FR-001–FR-015, FR-019–FR-022 (all must-have FRs); US-01. FR-016–FR-018 (nice-to-have) are out of scope — see `## Parked`.
+- **Scope anchors:** FR-001–FR-015, FR-019–FR-023 (all must-have FRs; FR-023 added 2026-12-10); US-01. FR-016–FR-018 (nice-to-have) are out of scope — see `## Parked`.
 
 ## Vision recap
 
@@ -53,6 +53,7 @@ People taking many medications only notice they are running out when a medicatio
 | S-09 | profile-urgency-marker     | see on the profile list which profiles have a medication running out (red marker)  | S-02, S-03                        | FR-019                         | done |
 | S-10 | demo-mode                  | try the app without signing in on pre-filled sample data that is never persisted     | S-05, S-06, S-07, S-08, S-09, S-11 | FR-020                        | done |
 | S-11 | profile-avatars            | optionally choose a ready-made avatar, matching the profile type, when creating a profile | S-02                         | FR-021                         | done |
+| S-12 | order-list                 | get a copyable list of medications to order for the selected profile: red ones automatically, others added by choice | S-03                         | FR-023                         | in-progress |
 
 ## Streams
 
@@ -64,6 +65,7 @@ Navigation aid — groups items that share a Prerequisites chain. Canonical orde
 | B      | Keeping stock accurate | `S-05` · `S-06` · `S-07` (parallel)     | Joins Stream A at `S-03`; the three slices can run as separate agent runs.            |
 | C      | Access & reach         | `F-01` → `S-04`                         | Runs alongside Stream A; Google sign-in needs the public URL from `F-01`.             |
 | D      | Housekeeping & demo    | `S-11` → `S-08` → `S-10`                | Joins Stream A at `S-03`; demo comes last so it reflects the full feature set.        |
+| E      | Ordering               | `S-12`                                  | Joins Stream A at `S-03`; added after the demo, so the demo must gain the list too.   |
 
 ## Baseline
 
@@ -230,6 +232,19 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Risk:** The migration reaches production before the code, so the existing `create_profile` signature must keep working; changing an avatar later belongs to S-08.
 - **Status:** done
 
+### S-12: Copy a list of medications to order
+
+- **Outcome:** user can get, for the selected profile, a list of medications to order as plain text and copy it (e.g. into a notes app or an email): red and ran-out medications are on it automatically, and the user can add any other medication of the profile.
+- **Change ID:** order-list
+- **PRD refs:** FR-023, FR-015, FR-019
+- **Prerequisites:** S-03
+- **Parallel with:** S-04
+- **Blockers:** —
+- **Unknowns:**
+  - What each line says — name and strength only, or also how many packages to buy? — Owner: user. Block: no.
+- **Risk:** Added after the demo (S-10), so the list must also work on demo data without writing anything; the automatic threshold must stay the same red rule as the profile marker, or the two will disagree.
+- **Status:** in-progress
+
 ## Backlog Handoff
 
 | Roadmap ID | Change ID                  | Suggested issue title                                   | Ready for `/10x-plan` | Notes | Issue |
@@ -246,6 +261,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-09       | profile-urgency-marker     | Show each profile's urgency on the profile list         | no                    | Needs S-02, S-03 | #17 |
 | S-10       | demo-mode                  | Demo mode without signing in                            | no                    | Needs S-05–S-09, S-11 | #18 |
 | S-11       | profile-avatars            | Choose an avatar when creating a profile                | yes                   | Plan: `context/changes/profile-avatars/plan.md` | #22 |
+| S-12       | order-list                 | Copy a list of medications to order                     | yes                   | Run `/10x-plan order-list` | — |
 
 ## Open Roadmap Questions
 

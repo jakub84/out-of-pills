@@ -6,6 +6,7 @@ import { initialOf } from "@/lib/profiles/validation";
 import { AddMedicationDialog } from "./add-medication-dialog";
 import type { OverviewItem } from "./medication-card";
 import { MedicationGroups, NoMedications, RunOutTiles } from "./medication-overview";
+import { OrderListDialog } from "./order-list-dialog";
 import { StockIllustration } from "./stock-illustration";
 
 /**
@@ -79,7 +80,12 @@ export function ProfileOverview({
             Medication stock{" "}
             <span className="text-xl font-light text-brand-subtle">({items.length})</span>
           </h2>
-          {items.length > 0 ? addButton : null}
+          {items.length > 0 ? (
+            <div className="flex flex-wrap gap-3">
+              <OrderListDialog profileId={profile.id} profileName={profile.name} groups={groups} />
+              {addButton}
+            </div>
+          ) : null}
         </div>
         {items.length > 0 ? (
           <MedicationGroups groups={groups} today={today} />
