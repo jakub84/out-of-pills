@@ -1,10 +1,10 @@
 ---
 change_id: order-list
 title: Order list
-status: impl_reviewed
+status: archived
 created: 2026-12-10
 updated: 2026-12-10
-archived_at: null
+archived_at: 2026-12-10T12:28:24Z
 ---
 
 ## Notes

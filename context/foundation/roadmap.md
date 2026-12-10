@@ -53,7 +53,7 @@ People taking many medications only notice they are running out when a medicatio
 | S-09 | profile-urgency-marker     | see on the profile list which profiles have a medication running out (red marker)  | S-02, S-03                        | FR-019                         | done |
 | S-10 | demo-mode                  | try the app without signing in on pre-filled sample data that is never persisted     | S-05, S-06, S-07, S-08, S-09, S-11 | FR-020                        | done |
 | S-11 | profile-avatars            | optionally choose a ready-made avatar, matching the profile type, when creating a profile | S-02                         | FR-021                         | done |
-| S-12 | order-list                 | get a copyable list of medications to order for the selected profile: red ones automatically, others added by choice | S-03                         | FR-023                         | in-progress |
+| S-12 | order-list                 | get a copyable list of medications to order for the selected profile: red ones automatically, others added by choice | S-03                         | FR-023                         | done |
 
 ## Streams
 
@@ -243,7 +243,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - What each line says — name and strength only, or also how many packages to buy? — Owner: user. Block: no.
 - **Risk:** Added after the demo (S-10), so the list must also work on demo data without writing anything; the automatic threshold must stay the same red rule as the profile marker, or the two will disagree.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -292,3 +292,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **S-09: user can see, on the profile list, a red marker on each profile with a medication running out (red or ran out), so an urgent medication in another profile is not missed.** — Archived 2026-11-23 → `context/archive/2026-11-23-profile-urgency-marker/`. Lesson: —.
 - **S-05: user can define a medication's dosage as an irregular schedule (e.g. every other day, once a week) and the run-out date follows that schedule.** — Archived 2026-12-02 → `context/archive/2026-11-23-irregular-dosage/`. Lesson: the plan's manual checks were deferred and not run before merging #34.
 - **S-10: visitor can open "Try without signing in", click through pre-filled sample profiles and medications and edit them, with a clear test-mode label; nothing is persisted or visible to other users.** — Archived 2026-12-09 → `context/archive/2026-12-02-demo-mode/`. Lesson: —.
+- **S-12: user can get, for the selected profile, a list of medications to order as plain text and copy it (e.g. into a notes app or an email): red and ran-out medications are on it automatically, and the user can add any other medication of the profile.** — Archived 2026-12-10 → `context/archive/2026-12-10-order-list/`. Lesson: —.
