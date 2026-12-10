@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { AppFooter } from "@/components/app-shell/app-footer";
 import { AppHeader } from "@/components/app-shell/app-header";
 import { HeaderSidebarTrigger } from "@/components/app-shell/header-sidebar-trigger";
 import { DemoBanner } from "@/components/demo/demo-banner";
@@ -37,6 +38,7 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
                 </div>
                 <PendingRegion>{children}</PendingRegion>
               </div>
+              <AppFooter />
             </SidebarInset>
           </div>
         </SidebarProvider>

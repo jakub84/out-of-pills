@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 
+import { AppFooter } from "@/components/app-shell/app-footer";
 import { AppHeader } from "@/components/app-shell/app-header";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { HeaderSidebarTrigger } from "@/components/app-shell/header-sidebar-trigger";
@@ -56,6 +57,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <AppSidebar />
             <SidebarInset>
               <PendingRegion>{children}</PendingRegion>
+              <AppFooter />
             </SidebarInset>
           </div>
         </SidebarProvider>
