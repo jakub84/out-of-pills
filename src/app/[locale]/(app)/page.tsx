@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { ProfileOverview } from "@/components/medications/profile-overview";
 import { PageLoader } from "@/components/navigation/page-loader";
-import { hasLocale } from "@/lib/i18n/locales";
+import { hasLocale, type Locale } from "@/lib/i18n/locales";
 import { listMedications } from "@/lib/medications/dal";
 import { todayInWarsaw } from "@/lib/medications/stock";
 import { getCaregiver, listProfiles, type Profile } from "@/lib/profiles/dal";
@@ -21,13 +21,16 @@ export async function generateMetadata({ searchParams }: PageProps<"/[locale]">)
 }
 
 /** Main screen (mock 176:226): the selected profile and its medication stock. */
-export default function Home({ params, searchParams }: PageProps<"/[locale]">) {
+export default async function Home({ params, searchParams }: PageProps<"/[locale]">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+
   return (
     // `relative isolate` anchors the header illustration and keeps it behind the content, above the page.
     <div className="relative isolate w-full">
       <div className="mx-auto w-full max-w-[1000px] px-4 py-8 sm:px-10 sm:py-12 lg:px-20">
-        <Suspense fallback={<PageLoader />}>
-          <SelectedProfile params={params} searchParams={searchParams} />
+        <Suspense fallback={<PageLoader locale={locale} />}>
+          <SelectedProfile locale={locale} searchParams={searchParams} />
         </Suspense>
       </div>
     </div>
@@ -36,11 +39,9 @@ export default function Home({ params, searchParams }: PageProps<"/[locale]">) {
 
 /** Reads the session and searchParams, so it must stay inside the Suspense boundary above. */
 async function SelectedProfile({
-  params,
+  locale,
   searchParams,
-}: Pick<PageProps<"/[locale]">, "params" | "searchParams">) {
-  const { locale } = await params;
-  if (!hasLocale(locale)) notFound();
+}: { locale: Locale } & Pick<PageProps<"/[locale]">, "searchParams">) {
   const [caregiver, profiles] = await Promise.all([getCaregiver(), listProfiles()]);
 
   if (!caregiver) redirect("/onboarding/name");

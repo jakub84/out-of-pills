@@ -3,6 +3,7 @@
 import { Ellipsis, Pause, Pencil, Play, Scale, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,6 +26,8 @@ type OpenDialog = "correct" | "edit" | "pause" | "remove" | null;
 export function MedicationOptionsMenu({ medication, today }: StockDialogProps) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const paused = medication.pausedOn !== null;
+  const { t } = useI18n();
+  const menu = t.medications.menu;
 
   /** Open state of one dialog; closing it closes whichever dialog is open. */
   function dialogProps(name: Exclude<OpenDialog, null>) {
@@ -38,26 +41,26 @@ export function MedicationOptionsMenu({ medication, today }: StockDialogProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-xs" aria-label={`Options for ${medication.name}`}>
+          <Button variant="ghost" size="icon-xs" aria-label={t.common.optionsFor(medication.name)}>
             <Ellipsis className="size-6" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem onSelect={() => setDialog("correct")}>
             <Scale aria-hidden />
-            Correct count
+            {menu.correctCount}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDialog("edit")}>
             <Pencil aria-hidden />
-            Edit
+            {menu.edit}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDialog("pause")}>
             {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-            {paused ? "Resume" : "Pause"}
+            {paused ? menu.resume : menu.pause}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog("remove")}>
             <Trash2 aria-hidden />
-            Remove
+            {menu.remove}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

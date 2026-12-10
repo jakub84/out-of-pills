@@ -3,6 +3,8 @@ import { LogOut } from "lucide-react";
 import { SidebarSettingsLink } from "@/components/settings/settings-links";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/dal";
+import { getMessages } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/locales";
 import { getCaregiver } from "@/lib/profiles/dal";
 
 // The link-style footer buttons; on the collapsed icon rail only their icon stays.
@@ -13,8 +15,9 @@ const FOOTER_BUTTON_CLASS =
  * Sidebar footer: the caregiver's name, email, "Settings" and "Sign out". On the collapsed
  * icon rail only the buttons' icons stay. Reads the session: render it inside `<Suspense>`.
  */
-export async function SidebarAccount() {
+export async function SidebarAccount({ locale }: { locale: Locale }) {
   const [user, caregiver] = await Promise.all([getCurrentUser(), getCaregiver()]);
+  const { signOut } = getMessages(locale).shell;
 
   return (
     <div className="flex flex-col gap-3 group-data-[collapsible=icon]:items-center">
@@ -37,12 +40,12 @@ export async function SidebarAccount() {
             type="submit"
             variant="link"
             size="md"
-            title="Sign out"
+            title={signOut}
             className={FOOTER_BUTTON_CLASS}
           >
             {/* Only on the icon rail, where the label is hidden. */}
             <LogOut aria-hidden className="hidden group-data-[collapsible=icon]:block" />
-            <span className="group-data-[collapsible=icon]:sr-only">Sign out</span>
+            <span className="group-data-[collapsible=icon]:sr-only">{signOut}</span>
           </Button>
         </form>
       </div>

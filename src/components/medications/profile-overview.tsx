@@ -1,4 +1,5 @@
 import { ProfileAvatar } from "@/components/profiles/profile-avatar";
+import { getMessages } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locales";
 import { computeStock, groupByUrgency, overallUrgency } from "@/lib/medications/stock";
 import type { Medication } from "@/lib/medications/types";
@@ -40,6 +41,7 @@ export function ProfileOverview({
   // Each group comes back sorted by compareByRunOut, ran-out items first in red.
   const groups = groupByUrgency(items);
   const runningOut = groups.red.length;
+  const t = getMessages(locale);
 
   const addButton = <AddMedicationDialog profileId={profile.id} profileName={profile.name} today={today} />;
 
@@ -57,7 +59,7 @@ export function ProfileOverview({
           />
           {/* min-w-0 lets a long name wrap instead of pushing past the screen edge. */}
           <h1 className="min-w-0 font-heading text-4xl font-normal break-words text-foreground sm:text-[54px]">
-            <span className="block text-lg sm:text-xl">Profile:</span>{" "}
+            <span className="block text-lg sm:text-xl">{t.profiles.label}</span>{" "}
             <span title={profile.name} className="line-clamp-2 text-primary">
               {profile.name}
             </span>
@@ -65,10 +67,13 @@ export function ProfileOverview({
         </div>
         <div className="flex flex-col gap-3 text-sm leading-[18px] text-brand-subtle">
           <p>
-            Total medications: <span className="font-extrabold">{items.length}</span>
+            {t.medications.overview.totalMedications}{" "}
+            <span className="font-extrabold">{items.length}</span>
           </p>
           {runningOut > 0 ? (
-            <p className="font-extrabold text-urgency-red">{runningOut} running out!</p>
+            <p className="font-extrabold text-urgency-red">
+              {t.medications.overview.runningOut(runningOut)}
+            </p>
           ) : null}
         </div>
       </div>
@@ -81,7 +86,7 @@ export function ProfileOverview({
             id="medication-stock-heading"
             className="font-heading text-2xl font-normal text-foreground sm:text-[32px]"
           >
-            Medication stock{" "}
+            {t.medications.overview.stockHeading}{" "}
             <span className="text-xl font-light text-brand-subtle">({items.length})</span>
           </h2>
           {items.length > 0 ? (
@@ -94,7 +99,7 @@ export function ProfileOverview({
         {items.length > 0 ? (
           <MedicationGroups groups={groups} today={today} locale={locale} />
         ) : (
-          <NoMedications action={addButton} />
+          <NoMedications action={addButton} locale={locale} />
         )}
       </section>
     </div>

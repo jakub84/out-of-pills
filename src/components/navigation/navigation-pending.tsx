@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { cn } from "@/lib/utils";
 import { PageLoader } from "./page-loader";
 
@@ -152,12 +153,13 @@ export function NavigationProgressBar() {
 /** Page content that gives way to the loader during navigation; it stays mounted meanwhile. */
 export function PendingRegion({ children }: { children: ReactNode }) {
   const { pending } = useNavigationPending();
+  const { locale } = useI18n();
 
   return (
     <>
       {/* `contents`: the wrapper must not change the layout around the page. */}
       <div className={cn("contents", pending && "hidden")}>{children}</div>
-      {pending ? <PageLoader /> : null}
+      {pending ? <PageLoader locale={locale} /> : null}
     </>
   );
 }

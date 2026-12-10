@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageLoader } from "@/components/navigation/page-loader";
+import { hasLocale } from "@/lib/i18n/locales";
 import { ProfileForm } from "@/components/profiles/profile-form";
 import { createProfile } from "@/lib/profiles/actions";
 import { getCaregiver, listProfiles } from "@/lib/profiles/dal";
@@ -11,11 +12,16 @@ import { Stepper } from "../_components/stepper";
 export const metadata: Metadata = { title: "First profile · Out of Pills" };
 
 /** Onboarding step 3 (mock 162:73). */
-export default function OnboardingProfilePage() {
+export default async function OnboardingProfilePage({
+  params,
+}: PageProps<"/[locale]/onboarding/profile">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+
   return (
     <div className="flex flex-col gap-8">
       <Stepper current="profile" />
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<PageLoader locale={locale} />}>
         <ProfileStep />
       </Suspense>
     </div>

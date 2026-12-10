@@ -457,30 +457,30 @@ The migration is additive (nullable column, no backfill): existing caregivers ke
 
 #### Automated
 
-- [x] 3.1 Unit tests pass, with new Polish cases for format, messages, order list, validation and the demo seed: `npm test`
-- [x] 3.2 Lint passes: `npm run lint`
-- [x] 3.3 Production build passes: `npm run build`
+- [x] 3.1 Unit tests pass, with new Polish cases for format, messages, order list, validation and the demo seed: `npm test` — ffb03c0
+- [x] 3.2 Lint passes: `npm run lint` — ffb03c0
+- [x] 3.3 Production build passes: `npm run build` — ffb03c0
 
 #### Manual
 
-- [x] 3.4 In Polish, adding a medication with a wrong value shows Polish errors (app and demo); a save shows a Polish toast
-- [x] 3.5 In Polish, cards show Polish dates, "1,5 tabl.", and correct day plurals; the copied order list is Polish
-- [x] 3.6 Reset demo in Polish brings "Mama", "Tata", "Ja"
-- [x] 3.7 English output is unchanged from before this change
+- [x] 3.4 In Polish, adding a medication with a wrong value shows Polish errors (app and demo); a save shows a Polish toast — ffb03c0
+- [x] 3.5 In Polish, cards show Polish dates, "1,5 tabl.", and correct day plurals; the copied order list is Polish — ffb03c0
+- [x] 3.6 Reset demo in Polish brings "Mama", "Tata", "Ja" — ffb03c0
+- [x] 3.7 English output is unchanged from before this change — ffb03c0
 
 ### Phase 4: Translate the app screens
 
 #### Automated
 
-- [ ] 4.1 Unit tests pass: `npm test`
-- [ ] 4.2 Lint passes: `npm run lint`
-- [ ] 4.3 Production build passes: `npm run build`
+- [x] 4.1 Unit tests pass: `npm test`
+- [x] 4.2 Lint passes: `npm run lint`
+- [x] 4.3 Production build passes: `npm run build`
 
 #### Manual
 
-- [ ] 4.4 In Polish, the main screen, every medication dialog, the profile form, delete dialog and order-list dialog show no English text (app and demo, desktop and phone)
-- [ ] 4.5 Screen-reader labels (avatar menu, sidebar button, icon buttons) are Polish in Polish
-- [ ] 4.6 Long Polish strings don't break layouts (dialog buttons, sidebar footer, cards on phone width)
+- [x] 4.4 In Polish, the main screen, every medication dialog, the profile form, delete dialog and order-list dialog show no English text (app and demo, desktop and phone)
+- [x] 4.5 Screen-reader labels (avatar menu, sidebar button, icon buttons) are Polish in Polish
+- [x] 4.6 Long Polish strings don't break layouts (dialog buttons, sidebar footer, cards on phone width)
 
 ### Phase 5: Translate entry screens, metadata & guardrails
 

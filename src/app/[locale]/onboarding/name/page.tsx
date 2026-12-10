@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageLoader } from "@/components/navigation/page-loader";
+import { hasLocale } from "@/lib/i18n/locales";
 import { getCaregiver, listProfiles } from "@/lib/profiles/dal";
 import { DisplayNameForm } from "../_components/display-name-form";
 import { Stepper } from "../_components/stepper";
@@ -10,7 +11,10 @@ import { Stepper } from "../_components/stepper";
 export const metadata: Metadata = { title: "Your name · Out of Pills" };
 
 /** Onboarding step 2 (mock 164:172). */
-export default function OnboardingNamePage() {
+export default async function OnboardingNamePage({ params }: PageProps<"/[locale]/onboarding/name">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+
   return (
     <div className="flex flex-col gap-8">
       <Stepper current="name" />
@@ -25,7 +29,7 @@ export default function OnboardingNamePage() {
           This is how we&apos;ll greet you in the app.
         </p>
       </div>
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<PageLoader locale={locale} />}>
         <NameStep />
       </Suspense>
     </div>

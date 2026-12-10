@@ -16,7 +16,7 @@ import { useDemo } from "./demo-provider";
  */
 export function DemoProfileScreen() {
   const { state, today } = useDemo();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const paths = useWorkspacePaths();
   const requested = useSearchParams().get("profile");
   const profile = state.profiles.find((candidate) => candidate.id === requested) ?? state.profiles[0];
@@ -26,15 +26,13 @@ export function DemoProfileScreen() {
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="font-heading text-4xl font-normal text-foreground sm:text-[54px]">
-          No profiles yet
+          {t.demo.noProfilesTitle}
         </h1>
-        <p className="text-base text-brand-subtle">
-          Add a profile to track its medications, or reset the demo to bring the samples back.
-        </p>
+        <p className="text-base text-brand-subtle">{t.demo.noProfilesBody}</p>
         <Button asChild size="lg">
           <PendingLink href={paths.newProfile}>
             <Plus data-icon="inline-start" aria-hidden />
-            Add a profile
+            {t.profiles.addTitle}
           </PendingLink>
         </Button>
       </div>

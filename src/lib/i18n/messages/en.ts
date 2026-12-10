@@ -1,13 +1,277 @@
-import type { PluralForms } from "../format";
+import { plural, type PluralForms } from "../format";
 
 /**
  * English dictionary: the source of truth for every user-facing text. `pl.ts` is typed as
  * `Messages`, so a key missing there fails type-checking. Groups are added per area.
- * Functions build whole phrases around values the caller has already formatted for the locale.
+ * Functions build whole phrases around values the caller has already formatted for the locale;
+ * those taking a count pick the plural form with `plural`.
  */
 export const en = {
   common: {
     appName: "Out of Pills",
+    cancel: "Cancel",
+    back: "Back",
+    close: "Close",
+    saving: "Saving…",
+    saveChanges: "Save changes",
+    /** The page loader's screen-reader text. */
+    loading: "Loading…",
+    /** Accessible name of a "⋯" options button. */
+    optionsFor: (name: string) => `Options for ${name}`,
+  },
+  /** Signed-in shell: header, sidebar and footer (the demo shares the sidebar frame and footer). */
+  shell: {
+    /** "Hi:" before the caregiver's name in the header. */
+    greeting: "Hi:",
+    accountMenu: "Account menu",
+    signOut: "Sign out",
+    profilesHeading: "Profiles:",
+    /** Screen-reader suffix after a sidebar profile name with a medication running out. */
+    runningOut: ", running out",
+    addNew: "Add new",
+    showProfiles: "Show profiles",
+    hideProfiles: "Hide profiles",
+    collapseProfiles: "Collapse profiles",
+    expandProfiles: "Expand profiles",
+    copyright: "© 2026 Out Of Pills Soon. All rights reserved.",
+  },
+  profiles: {
+    /** "Profile:" above the profile name (main screen, onboarding live heading). */
+    label: "Profile:",
+    addTitle: "Add a profile",
+    editTitle: "Edit profile",
+    deleteTitle: "Delete profile",
+    createProfile: "Create profile",
+    delete: {
+      title: (name: string) => `Delete ${name}?`,
+      impactUnknown: "This deletes the profile and all its medications.",
+      impactNone: "This deletes the profile.",
+      impactCount: (count: number) =>
+        `This deletes the profile and its ${count} ${plural("en", count, { one: "medication", other: "medications" })}.`,
+      irreversible: "This can't be undone.",
+      deleting: "Deleting…",
+    },
+    form: {
+      kindHeading: "Whose medications are we keeping an eye on?",
+      kinds: {
+        me: { label: "For me", hint: "my medications" },
+        parent: { label: "For a parent", hint: "mom, dad, grandparents" },
+        child: { label: "For a child", hint: "son, daughter" },
+        other: { label: "For someone else", hint: "partner, someone in your care" },
+      },
+      nameLabel: "Profile name",
+      nameSuggestions: "Name suggestions",
+      /** Quick-name chips under the name field. */
+      nameChips: {
+        me: "Me",
+        mom: "Mom",
+        dad: "Dad",
+        son: "Son",
+        daughter: "Daughter",
+        partner: "Partner",
+      },
+      nameHint: "Use the name you say every day. You can add more profiles later.",
+      avatarColor: "Avatar colour",
+      avatar: "Avatar (optional)",
+      noAvatar: "No avatar",
+      creating: "Creating…",
+      /** `Create profile "Mom"` while creating, once a name is typed. */
+      submitNamed: (label: string, name: string) => `${label} “${name}”`,
+    },
+    /** Screen-reader names of the avatar colours. */
+    avatarColors: {
+      mint: "Mint",
+      slate: "Slate",
+      sand: "Sand",
+      rose: "Rose",
+      lavender: "Lavender",
+      stone: "Stone",
+    },
+    /** Names of the avatar portraits in the picker. */
+    avatars: {
+      woman: "Woman",
+      man: "Man",
+      mom: "Mom",
+      dad: "Dad",
+      grandma: "Grandma",
+      grandpa: "Grandpa",
+      son: "Son",
+      daughter: "Daughter",
+      cat: "Cat",
+      dog: "Dog",
+    },
+  },
+  medications: {
+    overview: {
+      totalMedications: "Total medications:",
+      runningOut: (count: number) => `${count} running out!`,
+      runOutHeading: "What's running out?",
+      stockHeading: "Medication stock",
+      /** Heading of the paused medications' group. */
+      pausedGroup: "Paused",
+      emptyTitle: "This shelf is empty. For now.",
+      emptyBody:
+        "Add the first medication and we'll do the counting, so a refill never catches you on the last pill.",
+      emptyBenefits: [
+        "See how many tablets are left, without opening the box.",
+        "Know the day each medication runs out.",
+        "Spot what needs a refill: anything with 14 days or less turns red.",
+      ],
+    },
+    card: {
+      /** Around the bold "18 tabl." in "2 tabl. daily · 18 tabl. left". */
+      pillsLeft: { before: "", after: " left" },
+      /** Around the big number in "9 days left". */
+      daysLeft: (days: number) => ({
+        before: "",
+        after: plural("en", days, { one: "day left", other: "days left" }),
+      }),
+      ranOut: "Ran out",
+      pausedSince: (date: string) => `Paused since ${date}`,
+    },
+    menu: {
+      correctCount: "Correct count",
+      edit: "Edit",
+      pause: "Pause",
+      resume: "Resume",
+      remove: "Remove",
+    },
+    /** Chip after the preset values ("Other" package size, dose or interval). */
+    other: "Other",
+    tabletsPerDay: "Tablets per day",
+    tabletsPerDose: "Tablets per dose",
+    /** Label of the typed dose ("Tablets per day (halves allowed, e.g. 1.5)"); `example` is "1.5". */
+    doseOther: (label: string, example: string) => `${label} (halves allowed, e.g. ${example})`,
+    nameLabel: "Name and strength",
+    packageLabel: "Tablets in a full package",
+    packageOtherLabel: "Tablets in your package",
+    pillsLeftLabel: "How many tablets are left now?",
+    oneLess: "One tablet less",
+    oneMore: "One tablet more",
+    notEnoughForDose: "Not enough for a dose",
+    /** "Lasts 9 days · until Fri 13 Nov": the words around the bold values. */
+    lasts: "Lasts",
+    until: "until",
+    add: {
+      button: "Add medication",
+      title: "Add medication",
+      steps: ["Medication details", "Dosage", "Review & confirm"],
+      stepDescription: (profileName: string, step: number, total: number, label: string) =>
+        `For ${profileName} · Step ${step} of ${total}: ${label}`,
+      nameHint: "Type it as on the package, e.g. Bisocard 5 mg.",
+      fillFromPackage: "Fill in from the package size",
+      fullPackage: (tablets: string) => `Full package (${tablets})`,
+      twoPackages: (tablets: string) => `2 packages (${tablets})`,
+      pillsHint: "Count once — we count for you from then on.",
+      nextDosage: "Next: dosage",
+      nextReview: "Next: review",
+      previewEmpty: "Enter the stock and dose to see how long it lasts.",
+      review: {
+        name: "Name",
+        youHaveNow: "You have now",
+        dosage: "Dosage",
+        fullPackage: "Full package",
+        change: "Change",
+        /** Accessible name of a tile's "Change" button. */
+        changeLabel: (label: string) => `Change ${label.toLowerCase()}`,
+        lasts: (days: string) => `Lasts ${days}`,
+        runsOutOn: "Runs out on",
+        hint: "From tomorrow the stock updates itself. We always round the date to the earlier side.",
+        save: "Save medication",
+      },
+    },
+    schedule: {
+      howOften: "How often",
+      kinds: {
+        daily: "Every day",
+        interval: "Every few days",
+        weekdays: "On chosen days",
+      },
+      everyHowMany: "Every how many days",
+      everyOtherLabel: (min: string, max: string) => `Every … days (${min} to ${max})`,
+      nextDose: "Next dose",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      onWhichDays: "On which days",
+      /** Weekday chips' accessible names, Monday first. */
+      weekdaysLong: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    },
+    stock: {
+      /** The before/after snapshot's date line: "until Fri 13 Nov". */
+      untilDate: (date: string) => `until ${date}`,
+    },
+    addPackage: {
+      button: "Add package",
+      /** Screen-reader end of the card's button: "Add package of Aspirin". */
+      buttonOf: (name: string) => ` of ${name}`,
+      title: "Add package",
+      packageSize: "Package size",
+      remembered: " (remembered)",
+      /** `tablets` is "28 tabl." */
+      sizeChangedHint: (tablets: string) =>
+        `${tablets} will be remembered as the package size when you add.`,
+      packages: "Packages",
+      packageCount: (count: number) =>
+        `${count} ${plural("en", count, { one: "package", other: "packages" })}`,
+      tabletsToAdd: "Tablets to add",
+      /** "+28 tabl. · stock lasts 28 days longer": the words around the bold values. */
+      stockLasts: " · stock lasts ",
+      longer: (days: string) => `${days} longer`,
+      enterToSee: "Enter the tablets to add to see the result.",
+      now: "Now",
+      afterAdding: "After adding",
+      adding: "Adding…",
+      /** `tablets` is "28 tabl." */
+      addTablets: (tablets: string) => `Add ${tablets}`,
+      addTabletsEmpty: "Add tablets",
+    },
+    correctCount: {
+      title: "Correct the count",
+      expectNow: "We expect now:",
+      label: "How many tablets do you have now?",
+      hint: "Count every tablet you have, including open packages.",
+      todayDoseHint: "Today's dose is taken from this number.",
+      after: "After correcting",
+      enterToSee: "Enter the tablets you have to see the result.",
+      save: "Save count",
+    },
+    /** Hint shown in the count and edit dialogs while the medication is paused. */
+    pausedCountHint: "This medication is paused, so the count stays as it is until you resume it.",
+    edit: {
+      title: "Edit medication",
+      lowerDoseHint: "Lowering the dose assumes today's dose at the old amount was already taken.",
+      after: "After saving",
+      enterToSee: "Enter the dose, how often and tablets left to see the result.",
+    },
+    pause: {
+      pauseTitle: (name: string) => `Pause ${name}?`,
+      resumeTitle: (name: string) => `Resume ${name}?`,
+      pauseDescription: "Stock stops decreasing. Today's dose is counted as taken.",
+      resumeDescription: "Stock starts decreasing again from today, with today as the first day.",
+      staysAt: "Stays at",
+      afterResuming: "After resuming",
+    },
+    remove: {
+      title: (name: string) => `Remove ${name}?`,
+      description: (name: string) =>
+        `This removes ${name} and its stock from this profile. This can't be undone.`,
+      pauseInstead: " To stop it for a while instead, use Pause.",
+      removing: "Removing…",
+    },
+    orderList: {
+      button: "Order list",
+      title: "Order list",
+      description: (profileName: string) =>
+        `Choose what to order for ${profileName}. Medications running out are ticked unless you untick them.`,
+      fewerPacks: (name: string) => `Fewer packs of ${name}`,
+      morePacks: (name: string) => `More packs of ${name}`,
+      textLabel: "Text to copy",
+      placeholder: "Tick a medication to add it to the list, or type here.",
+      textHint: "You can edit the text. Changing a tick or a pack count writes the list again.",
+      copyFailed:
+        "Couldn't copy automatically. The list is selected — copy it with your device's copy command.",
+      copy: "Copy",
+    },
   },
   settings: {
     /** Page heading, tab title and the "Settings" entry in the sidebar and avatar menu. */
@@ -37,6 +301,8 @@ export const en = {
     days: { one: "day", other: "days" } as PluralForms,
     /** "2 tabl." (the amount is already formatted). */
     tablets: (amount: string) => `${amount} tabl.`,
+    /** The unit alone, where the number is styled apart from it. */
+    tabletsUnit: "tabl.",
     dosageDaily: (tablets: string) => `${tablets} daily`,
     /** "1 tabl. every 3 days" (`days` is "3 days"). */
     dosageEvery: (tablets: string, days: string) => `${tablets} every ${days}`,
@@ -139,6 +405,15 @@ export const en = {
     samePassword: "Choose a password different from your current one",
   },
   demo: {
+    bannerLabel: "Demo mode",
+    bannerTitle: "Demo",
+    /** Follows the bold "Demo" in the banner. */
+    bannerText: " — changes aren't saved and reset when you close this tab.",
+    resetDemo: "Reset demo",
+    createAccount: "Create account",
+    noProfilesTitle: "No profiles yet",
+    noProfilesBody:
+      "Add a profile to track its medications, or reset the demo to bring the samples back.",
     /** Names in a freshly seeded (or reset) demo; a stored demo keeps the ones it was seeded with. */
     seed: {
       caregiverName: "Alex",

@@ -20,6 +20,7 @@ import { useWorkspacePaths } from "@/components/workspace/workspace-provider";
 import { readField } from "@/lib/auth/validation";
 import { profileCreatedMessage, profileUpdatedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
+import type { Messages } from "@/lib/i18n";
 import { initialProfileFormState, type ProfileFormState } from "@/lib/profiles/form-state";
 import {
   AVATAR_COLORS,
@@ -33,7 +34,7 @@ import {
   type ProfileKind,
 } from "@/lib/profiles/validation";
 import { cn } from "@/lib/utils";
-import { avatarBgClass, avatarColorLabel, avatarLabel } from "./avatar-colors";
+import { avatarBgClass } from "./avatar-colors";
 import { ProfileAvatar } from "./profile-avatar";
 
 type ProfileFormAction = (
@@ -47,6 +48,7 @@ type ProfileFormProps = {
   action: ProfileFormAction;
   /** Where the secondary button leads; omitted → no secondary button. */
   backHref?: string;
+  /** The secondary button's label; "Back" in the page's language when omitted. */
   backLabel?: string;
   /**
    * Submit button label. Creating appends the typed name, e.g. `Create profile "Mom"`;
@@ -65,34 +67,39 @@ type ProfileFormProps = {
   };
 };
 
-const KIND_OPTIONS: { value: ProfileKind; label: string; hint: string; icon: LucideIcon }[] = [
-  { value: "me", label: "For me", hint: "my medications", icon: User },
-  { value: "parent", label: "For a parent", hint: "mom, dad, grandparents", icon: Users },
-  { value: "child", label: "For a child", hint: "son, daughter", icon: Baby },
-  { value: "other", label: "For someone else", hint: "partner, someone in your care", icon: Heart },
+/** Profile types in display order; label and hint come from `profiles.form.kinds`. */
+const KIND_OPTIONS: { value: ProfileKind; icon: LucideIcon }[] = [
+  { value: "me", icon: User },
+  { value: "parent", icon: Users },
+  { value: "child", icon: Baby },
+  { value: "other", icon: Heart },
 ];
 
 /** Radio value of the "No avatar" option; it is posted as an empty `avatar`. */
 const NO_AVATAR = "none";
 
-function avatarOptions(kind: ProfileKind) {
+function avatarOptions(kind: ProfileKind, t: Messages["profiles"]) {
   const avatars: readonly ProfileAvatarId[] = AVATARS_BY_KIND[kind];
   return [
-    { value: NO_AVATAR, avatar: null, label: "No avatar" },
-    ...avatars.map((avatar) => ({ value: avatar, avatar, label: avatarLabel[avatar] })),
+    { value: NO_AVATAR, avatar: null, label: t.form.noAvatar },
+    ...avatars.map((avatar) => ({ value: avatar, avatar, label: t.avatars[avatar] })),
   ];
 }
 
-function nameChips(kind: ProfileKind, displayName: string): string[] {
+function nameChips(
+  kind: ProfileKind,
+  displayName: string,
+  chips: Messages["profiles"]["form"]["nameChips"],
+): string[] {
   switch (kind) {
     case "me":
-      return displayName ? [displayName, "Me"] : ["Me"];
+      return displayName ? [displayName, chips.me] : [chips.me];
     case "parent":
-      return ["Mom", "Dad"];
+      return [chips.mom, chips.dad];
     case "child":
-      return ["Son", "Daughter"];
+      return [chips.son, chips.daughter];
     case "other":
-      return ["Partner"];
+      return [chips.partner];
   }
 }
 
@@ -108,7 +115,7 @@ function ProfileFormFields({
   displayName,
   action,
   backHref,
-  backLabel = "Back",
+  backLabel,
   submitLabel,
   liveHeading,
   initial: stored,
@@ -116,7 +123,8 @@ function ProfileFormFields({
 }: ProfileFormProps & { onSaved: () => void }) {
   const editing = stored !== undefined;
   const { navigate } = useNavigationPending();
-  const { locale } = useI18n();
+  const { locale, t: messages } = useI18n();
+  const t = messages.profiles;
   const paths = useWorkspacePaths();
   const [state, formAction, isPending] = useActionState(
     async (prev: ProfileFormState, formData: FormData) => {
@@ -172,7 +180,7 @@ function ProfileFormFields({
         <div className="flex flex-col gap-3">
           <p className="font-heading text-2xl font-light text-brand-ink">{liveHeading.eyebrow}</p>
           <h1 className="font-heading text-4xl font-normal break-words text-foreground sm:text-[54px]">
-            Profile: <span className="text-primary">{trimmedName || "…"}</span>
+            {t.label} <span className="text-primary">{trimmedName || "…"}</span>
           </h1>
           <p className="max-w-[526px] text-base leading-6 text-brand-subtle">
             {liveHeading.intro}
@@ -182,7 +190,7 @@ function ProfileFormFields({
 
       <section className="flex flex-col gap-5">
         <h2 id={kindHeadingId} className="font-heading text-2xl font-normal text-foreground sm:text-[32px]">
-          Whose medications are we keeping an eye on?
+          {t.form.kindHeading}
         </h2>
         <RadioGroup
           aria-labelledby={kindHeadingId}
@@ -199,6 +207,7 @@ function ProfileFormFields({
             const selected = option.value === kind;
             const Icon = option.icon;
             const itemId = `${ids}-kind-${option.value}`;
+            const text = t.form.kinds[option.value];
             return (
               <Label
                 key={option.value}
@@ -212,9 +221,9 @@ function ProfileFormFields({
               >
                 <RadioGroupItem id={itemId} value={option.value} className="sr-only" />
                 <Icon aria-hidden className={cn("size-6", selected ? "text-primary" : "text-foreground")} />
-                <span className="text-[15px] font-semibold text-foreground">{option.label}</span>
+                <span className="text-[15px] font-semibold text-foreground">{text.label}</span>
                 <span className="text-[13px] leading-5 font-normal text-muted-foreground">
-                  {option.hint}
+                  {text.hint}
                 </span>
               </Label>
             );
@@ -228,7 +237,7 @@ function ProfileFormFields({
       <div className="flex flex-col gap-12">
         <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor={nameId} className="font-light">
-            Profile name
+            {t.form.nameLabel}
           </Label>
           <Input
             id={nameId}
@@ -246,8 +255,8 @@ function ProfileFormFields({
               {nameError}
             </p>
           ) : null}
-          <div role="group" aria-label="Name suggestions" className="flex flex-wrap gap-2">
-            {nameChips(kind, displayName).map((chip) => {
+          <div role="group" aria-label={t.form.nameSuggestions} className="flex flex-wrap gap-2">
+            {nameChips(kind, displayName, t.form.nameChips).map((chip) => {
               const selected = trimmedName === chip;
               return (
                 <Button
@@ -269,13 +278,13 @@ function ProfileFormFields({
             })}
           </div>
           <p id={nameHintId} className="text-[13px] text-brand-subtle">
-            Use the name you say every day. You can add more profiles later.
+            {t.form.nameHint}
           </p>
         </div>
 
         <div className="flex flex-col gap-4">
           <Label id={colorLabelId} asChild className="font-light">
-            <span>Avatar colour</span>
+            <span>{t.form.avatarColor}</span>
           </Label>
           <RadioGroup
             aria-labelledby={colorLabelId}
@@ -304,7 +313,7 @@ function ProfileFormFields({
                   <RadioGroupItem
                     id={itemId}
                     value={color}
-                    aria-label={avatarColorLabel[color]}
+                    aria-label={t.avatarColors[color]}
                     className="absolute inset-0 size-full border-0 opacity-0"
                   />
                   <span aria-hidden>{selected ? initial : null}</span>
@@ -320,7 +329,7 @@ function ProfileFormFields({
 
       <div className="flex flex-col gap-4">
         <Label id={avatarLabelId} asChild className="font-light">
-          <span>Avatar (optional)</span>
+          <span>{t.form.avatar}</span>
         </Label>
         <RadioGroup
           aria-labelledby={avatarLabelId}
@@ -332,7 +341,7 @@ function ProfileFormFields({
           }}
           className="flex flex-wrap gap-4"
         >
-          {avatarOptions(kind).map((option) => {
+          {avatarOptions(kind, t).map((option) => {
             const selected = option.avatar === avatar;
             const itemId = `${ids}-avatar-${option.value}`;
             return (
@@ -391,7 +400,7 @@ function ProfileFormFields({
           >
             <PendingLink href={backHref}>
               <ArrowLeft data-icon="inline-start" aria-hidden />
-              {backLabel}
+              {backLabel ?? messages.common.back}
             </PendingLink>
           </Button>
         ) : null}
@@ -404,10 +413,10 @@ function ProfileFormFields({
           <span className="truncate">
             {isSubmitting
               ? editing
-                ? "Saving…"
-                : "Creating…"
+                ? messages.common.saving
+                : t.form.creating
               : !editing && trimmedName
-                ? `${submitLabel} “${trimmedName}”`
+                ? t.form.submitNamed(submitLabel, trimmedName)
                 : submitLabel}
           </span>
         </Button>

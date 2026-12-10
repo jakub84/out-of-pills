@@ -1,4 +1,5 @@
-import { Suspense, type ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { AppFooter } from "@/components/app-shell/app-footer";
 import { AppHeader } from "@/components/app-shell/app-header";
@@ -10,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { WorkspaceProvider, type WorkspaceActions } from "@/components/workspace/workspace-provider";
 import { setLanguage } from "@/lib/i18n/actions";
+import { hasLocale } from "@/lib/i18n/locales";
 import {
   addMedication,
   addPackage,
@@ -41,7 +43,10 @@ const SERVER_ACTIONS: WorkspaceActions = {
  * `defaultOpen` is static on purpose: reading the `sidebar_state` cookie here would be
  * request-time work outside `<Suspense>`, which `cacheComponents` rejects.
  */
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children, params }: LayoutProps<"/[locale]">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+
   return (
     <WorkspaceProvider basePath="" actions={SERVER_ACTIONS}>
       {/* TooltipProvider: collapsed sidebar rows show the profile name on hover. */}
@@ -50,15 +55,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <AppHeader className="sticky top-0 z-20">
             {/* Reads the session: keep it behind Suspense so the shell stays static. */}
             <Suspense fallback={<Skeleton className="hidden size-8 rounded-full sm:block" />}>
-              <UserGreeting />
-              <UserMenu />
+              <UserGreeting locale={locale} />
+              <UserMenu locale={locale} />
             </Suspense>
           </AppHeader>
           <div className="flex flex-1">
-            <AppSidebar />
+            <AppSidebar locale={locale} />
             <SidebarInset>
               <PendingRegion>{children}</PendingRegion>
-              <AppFooter />
+              <AppFooter locale={locale} />
             </SidebarInset>
           </div>
         </SidebarProvider>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
 
 import { AppFooter } from "@/components/app-shell/app-footer";
 import { AppHeader } from "@/components/app-shell/app-header";
@@ -9,6 +9,7 @@ import { DemoSidebar } from "@/components/demo/demo-sidebar";
 import { PendingRegion } from "@/components/navigation/navigation-pending";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { hasLocale } from "@/lib/i18n/locales";
 
 export const metadata: Metadata = { title: "Demo · Out of Pills" };
 
@@ -16,7 +17,10 @@ export const metadata: Metadata = { title: "Demo · Out of Pills" };
  * Public demo (FR-020): the signed-in shell on sample data kept in this browser tab, with a
  * test-mode banner above the page content. Reads no session and never talks to Supabase.
  */
-export default function DemoLayout({ children }: { children: ReactNode }) {
+export default async function DemoLayout({ children, params }: LayoutProps<"/[locale]/demo">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+
   return (
     <DemoProvider>
       {/* TooltipProvider: collapsed sidebar rows show the profile name on hover. */}
@@ -33,11 +37,11 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
               <div className="relative isolate w-full">
                 {/* Same width and side padding as the page content below it. */}
                 <div className="mx-auto w-full max-w-[1000px] px-4 pt-6 sm:px-10 lg:px-20">
-                  <DemoBanner />
+                  <DemoBanner locale={locale} />
                 </div>
                 <PendingRegion>{children}</PendingRegion>
               </div>
-              <AppFooter />
+              <AppFooter locale={locale} />
             </SidebarInset>
           </div>
         </SidebarProvider>

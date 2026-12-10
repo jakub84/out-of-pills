@@ -4,34 +4,29 @@ import { useI18n } from "@/components/i18n/i18n-provider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getMessages } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
 import { formatShortDate, weekdayShortNames } from "@/lib/medications/format";
-import { addDays } from "@/lib/medications/stock";
+import { addDays, INTERVAL_DAYS_MAX, INTERVAL_DAYS_MIN } from "@/lib/medications/stock";
 import { CHIP_CLASS, ChipGroup, focusChipGroup } from "./chip-group";
 import {
-  EVERY_DAYS_OPTIONS,
+  EVERY_DAYS_CHIPS,
   OTHER,
+  chipOptions,
   validEveryDays,
   type ScheduleDraft,
   type ScheduleKind,
 } from "./medication-draft";
 import { FieldError } from "./stock-dialog-parts";
 
-const KIND_OPTIONS: { value: ScheduleKind; label: string }[] = [
-  { value: "daily", label: "Every day" },
-  { value: "interval", label: "Every few days" },
-  { value: "weekdays", label: "On chosen days" },
-];
+const SCHEDULE_KINDS: readonly ScheduleKind[] = ["daily", "interval", "weekdays"];
 
-const WEEKDAY_LONG_NAMES = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-] as const;
+/** "Every day", "Every few days", "On chosen days" in the page's language. */
+function kindOptions(locale: Locale): { value: ScheduleKind; label: string }[] {
+  const labels = getMessages(locale).medications.schedule.kinds;
+  return SCHEDULE_KINDS.map((value) => ({ value, label: labels[value] }));
+}
 
 /** Element ids inside the schedule block, so a form can move focus to them. */
 export type ScheduleFieldIds = {
@@ -72,8 +67,9 @@ export function focusScheduleField(ids: ScheduleFieldIds, draft: ScheduleDraft) 
 
 /** "Today", "Tomorrow", then "Fri 27 Nov". */
 function nextDoseLabel(today: string, offset: number, locale: Locale): string {
-  if (offset === 0) return "Today";
-  if (offset === 1) return "Tomorrow";
+  const t = getMessages(locale).medications.schedule;
+  if (offset === 0) return t.today;
+  if (offset === 1) return t.tomorrow;
   return formatShortDate(addDays(today, offset), locale);
 }
 
@@ -91,7 +87,8 @@ type ScheduleFieldsProps = {
  * day within the next N days, or on chosen weekdays. Shared by the add and edit forms.
  */
 export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleFieldsProps) {
-  const { locale } = useI18n();
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications.schedule;
   const weekdayNames = weekdayShortNames(locale);
   const everyDays = validEveryDays(draft);
   const describedBy = error ? ids.error : undefined;
@@ -99,12 +96,12 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
   return (
     <div className="flex flex-col gap-3">
       <p id={`${ids.kindGroup}-label`} className="text-sm font-semibold text-foreground">
-        How often
+        {t.howOften}
       </p>
       <ChipGroup
         id={ids.kindGroup}
         labelledBy={`${ids.kindGroup}-label`}
-        options={KIND_OPTIONS}
+        options={kindOptions(locale)}
         value={draft.scheduleKind}
         onValueChange={(value) => onChange({ scheduleKind: value as ScheduleKind })}
       />
@@ -112,13 +109,13 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
       {draft.scheduleKind === "interval" ? (
         <div className="flex flex-col gap-3 pt-1">
           <p id={`${ids.everyGroup}-label`} className="text-[13px] text-foreground">
-            Every how many days
+            {t.everyHowMany}
           </p>
           <ChipGroup
             id={ids.everyGroup}
             labelledBy={`${ids.everyGroup}-label`}
             describedBy={describedBy}
-            options={EVERY_DAYS_OPTIONS}
+            options={chipOptions(EVERY_DAYS_CHIPS, locale)}
             value={draft.everyChoice}
             invalid={Boolean(error) && everyDays === null && draft.everyChoice !== OTHER}
             onValueChange={(value) => onChange({ everyChoice: value })}
@@ -126,7 +123,10 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
           {draft.everyChoice === OTHER ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={ids.everyOther} className="text-[13px] font-normal">
-                Every … days (2 to 14)
+                {t.everyOtherLabel(
+                  formatNumber(locale, INTERVAL_DAYS_MIN),
+                  formatNumber(locale, INTERVAL_DAYS_MAX),
+                )}
               </Label>
               <Input
                 id={ids.everyOther}
@@ -144,7 +144,7 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
           {everyDays !== null ? (
             <>
               <p id={`${ids.nextGroup}-label`} className="text-[13px] text-foreground">
-                Next dose
+                {t.nextDose}
               </p>
               <ChipGroup
                 id={ids.nextGroup}
@@ -165,7 +165,7 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
       {draft.scheduleKind === "weekdays" ? (
         <div className="flex flex-col gap-3 pt-1">
           <p id={`${ids.weekdayGroup}-label`} className="text-[13px] text-foreground">
-            On which days
+            {t.onWhichDays}
           </p>
           <ToggleGroup
             id={ids.weekdayGroup}
@@ -187,7 +187,7 @@ export function ScheduleFields({ draft, today, error, ids, onChange }: ScheduleF
               <ToggleGroupItem
                 key={name}
                 value={String(index)}
-                aria-label={WEEKDAY_LONG_NAMES[index]}
+                aria-label={t.weekdaysLong[index]}
                 className={CHIP_CLASS}
               >
                 {name}

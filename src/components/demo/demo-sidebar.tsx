@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { ProfileNav } from "@/components/app-shell/profile-nav";
 import { SidebarFrame } from "@/components/app-shell/sidebar-frame";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { SidebarSettingsLink } from "@/components/settings/settings-links";
 import { Button } from "@/components/ui/button";
 import { buildProfileNavItems } from "@/lib/profiles/nav-items";
@@ -26,9 +27,11 @@ function DemoProfileNav() {
  */
 export function DemoSidebar() {
   const { reset, exit } = useDemoControls();
+  const { locale, t } = useI18n();
 
   return (
     <SidebarFrame
+      locale={locale}
       profiles={
         // ProfileNav reads the URL's search params.
         <Suspense fallback={null}>
@@ -44,23 +47,23 @@ export function DemoSidebar() {
             type="button"
             variant="link"
             size="md"
-            title="Reset demo"
+            title={t.demo.resetDemo}
             onClick={reset}
             className={FOOTER_BUTTON_CLASS}
           >
             <RotateCcw aria-hidden className="hidden group-data-[collapsible=icon]:block" />
-            <span className="group-data-[collapsible=icon]:sr-only">Reset demo</span>
+            <span className="group-data-[collapsible=icon]:sr-only">{t.demo.resetDemo}</span>
           </Button>
           <Button
             type="button"
             variant="link"
             size="md"
-            title="Create account"
+            title={t.demo.createAccount}
             onClick={exit}
             className={FOOTER_BUTTON_CLASS}
           >
             <UserPlus aria-hidden className="hidden group-data-[collapsible=icon]:block" />
-            <span className="group-data-[collapsible=icon]:sr-only">Create account</span>
+            <span className="group-data-[collapsible=icon]:sr-only">{t.demo.createAccount}</span>
           </Button>
         </div>
       }

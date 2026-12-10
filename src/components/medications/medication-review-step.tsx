@@ -35,16 +35,18 @@ export function MedicationReviewStep({
   onBack,
   onChangeField,
 }: MedicationReviewStepProps) {
-  const { locale } = useI18n();
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications.add.review;
+  const tablets = (amount: number) => messages.format.tablets(formatTablets(amount, locale));
   const tiles: { field: MedicationField; label: string; value: string }[] = [
-    { field: "name", label: "Name", value: values.name },
-    { field: "pillsLeft", label: "You have now", value: `${formatTablets(values.pillsLeft, locale)} tabl.` },
+    { field: "name", label: t.name, value: values.name },
+    { field: "pillsLeft", label: t.youHaveNow, value: tablets(values.pillsLeft) },
     {
       field: "schedule",
-      label: "Dosage",
+      label: t.dosage,
       value: formatDosage(values.dailyDose, values.schedule, locale),
     },
-    { field: "packageSize", label: "Full package", value: `${values.packageSize} tabl.` },
+    { field: "packageSize", label: t.fullPackage, value: tablets(values.packageSize) },
   ];
 
   return (
@@ -75,17 +77,17 @@ export function MedicationReviewStep({
           {stock.runOutDate ? (
             <>
               <p className="font-heading text-4xl text-foreground">
-                Lasts {formatDays(stock.daysLeft, locale)}
+                {t.lasts(formatDays(stock.daysLeft, locale))}
               </p>
               <p className="text-base text-brand-subtle">
-                Runs out on{" "}
+                {t.runsOutOn}{" "}
                 <span className="font-semibold text-foreground">
                   {formatLongDate(stock.runOutDate, locale)}
                 </span>
               </p>
             </>
           ) : (
-            <p className="text-base text-foreground">Not enough for a dose</p>
+            <p className="text-base text-foreground">{messages.medications.notEnoughForDose}</p>
           )}
         </Card>
 
@@ -106,17 +108,17 @@ export function MedicationReviewStep({
                 variant="link"
                 size="sm"
                 className="h-auto shrink-0 px-0"
-                aria-label={`Change ${tile.label.toLowerCase()}`}
+                aria-label={t.changeLabel(tile.label)}
                 onClick={() => onChangeField(tile.field)}
               >
-                Change
+                {t.change}
               </Button>
             </div>
           ))}
         </dl>
 
         <p className="text-[13px] text-brand-subtle">
-          From tomorrow the stock updates itself. We always round the date to the earlier side.
+          {t.hint}
         </p>
 
         {errorMessage ? (
@@ -135,11 +137,11 @@ export function MedicationReviewStep({
           className="flex-1 sm:flex-none"
         >
           <ArrowLeft data-icon="inline-start" aria-hidden />
-          Back
+          {messages.common.back}
         </Button>
         <Button type="submit" size="lg" disabled={isPending} className="flex-1 sm:flex-none">
           <Check data-icon="inline-start" aria-hidden />
-          {isPending ? "Saving…" : "Save medication"}
+          {isPending ? messages.common.saving : t.save}
         </Button>
       </div>
     </form>

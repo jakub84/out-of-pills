@@ -29,7 +29,7 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/sett
         <h1 className="font-heading text-4xl font-normal text-foreground sm:text-[54px]">
           {t.settings.title}
         </h1>
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<PageLoader locale={locale} />}>
           <DisplayNameSettings />
         </Suspense>
         <LanguageSection />

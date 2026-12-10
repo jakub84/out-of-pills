@@ -1,5 +1,6 @@
 import { CirclePause } from "lucide-react";
 
+import { getMessages } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locales";
 import { dateTileParts, formatDosage, formatShortDate, formatTablets } from "@/lib/medications/format";
 import type { Schedule, Stock, StockItem, Urgency } from "@/lib/medications/stock";
@@ -46,6 +47,8 @@ export function MedicationCard({
   const paused = item.pausedOn !== null;
   // Null while paused, so the tile shows a dash.
   const tileDate = stock.runOutDate ?? stock.lastCoveredDay;
+  const t = getMessages(locale);
+  const { pillsLeft } = t.medications.card;
 
   return (
     <article className="@container flex items-stretch gap-3 sm:gap-6">
@@ -73,11 +76,11 @@ export function MedicationCard({
           </h4>
           <div className="text-sm text-muted-foreground">
             <p className="leading-[18px] font-medium">
-              {formatDosage(item.dailyDose, item.schedule, locale)} ·{" "}
+              {formatDosage(item.dailyDose, item.schedule, locale)} · {pillsLeft.before}
               <span className="font-bold text-foreground">
-                {formatTablets(stock.pillsLeft, locale)} tabl.
-              </span>{" "}
-              left
+                {t.format.tablets(formatTablets(stock.pillsLeft, locale))}
+              </span>
+              {pillsLeft.after}
             </p>
           </div>
         </div>
@@ -85,11 +88,11 @@ export function MedicationCard({
           // Paused: no days left, no bar and no restock; the count stays frozen.
           <p className="flex w-fit items-center gap-1.5 rounded-full border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground @3xl:mb-1 @3xl:shrink-0">
             <CirclePause className="size-3.5" aria-hidden />
-            Paused since {formatShortDate(item.pausedOn, locale)}
+            {t.medications.card.pausedSince(formatShortDate(item.pausedOn, locale))}
           </p>
         ) : (
           <>
-            <StockSummary stock={stock} />
+            <StockSummary stock={stock} locale={locale} />
             <div className="flex w-full @3xl:w-auto @3xl:shrink-0">
               <AddPackageDialog medication={item} today={today} />
             </div>
@@ -104,13 +107,15 @@ export function MedicationCard({
 }
 
 /** Days left (or the "Ran out" badge) above the stock bar. */
-function StockSummary({ stock }: { stock: Stock }) {
+function StockSummary({ stock, locale }: { stock: Stock; locale: Locale }) {
   const ranOut = stock.urgency === "ran-out";
+  const t = getMessages(locale).medications.card;
+  const daysLeft = t.daysLeft(stock.daysLeft);
   return (
     <div className="flex w-full flex-col gap-2 @3xl:mb-1 @3xl:w-auto @3xl:shrink-0">
       {ranOut ? (
         <span className="w-fit rounded-full bg-urgency-red px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
-          Ran out
+          {t.ranOut}
         </span>
       ) : (
         <p
@@ -119,10 +124,10 @@ function StockSummary({ stock }: { stock: Stock }) {
             urgencyTextClass[stock.urgency],
           )}
         >
+          {/* Polish puts the verb first: "zostało 9 dni". */}
+          {daysLeft.before ? <span className="text-sm leading-5">{daysLeft.before}</span> : null}
           <span className="text-2xl leading-5">{stock.daysLeft}</span>
-          <span className="text-sm leading-5">
-            {stock.daysLeft === 1 ? "day left" : "days left"}
-          </span>
+          <span className="text-sm leading-5">{daysLeft.after}</span>
         </p>
       )}
       <StockBar daysLeft={stock.daysLeft} urgency={stock.urgency} />

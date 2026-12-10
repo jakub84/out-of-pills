@@ -154,7 +154,7 @@ export function StockLine({
   showDot?: boolean;
   className?: string;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <p className={cn("flex items-center gap-2 text-sm text-foreground", className)}>
       {showDot ? (
@@ -164,17 +164,20 @@ export function StockLine({
         />
       ) : null}
       <span>
-        {label}: <span className="font-semibold">{formatTablets(stock.pillsLeft, locale)} tabl.</span>
+        {label}:{" "}
+        <span className="font-semibold">
+          {t.format.tablets(formatTablets(stock.pillsLeft, locale))}
+        </span>
         {" · "}
         {stock.urgency === "paused" ? (
-          <span className="font-semibold text-muted-foreground">Paused</span>
+          <span className="font-semibold text-muted-foreground">{t.urgency.label.paused}</span>
         ) : stock.runOutDate ? (
           <>
-            {formatDays(stock.daysLeft, locale)} · until{" "}
+            {formatDays(stock.daysLeft, locale)} · {t.medications.until}{" "}
             <span className="font-semibold">{formatShortDate(stock.runOutDate, locale)}</span>
           </>
         ) : (
-          <span className="font-semibold text-urgency-red">Ran out</span>
+          <span className="font-semibold text-urgency-red">{t.medications.card.ranOut}</span>
         )}
       </span>
     </p>
@@ -194,7 +197,7 @@ export function StockSnapshot({
   stock: Stock | null;
   highlight?: boolean;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <div
       className={cn(
@@ -206,7 +209,8 @@ export function StockSnapshot({
       {stock ? (
         <>
           <span className="font-heading text-2xl leading-7 font-bold text-foreground">
-            {formatTablets(stock.pillsLeft, locale)} <span className="text-sm font-semibold">tabl.</span>
+            {formatTablets(stock.pillsLeft, locale)}{" "}
+            <span className="text-sm font-semibold">{t.format.tabletsUnit}</span>
           </span>
           {stock.runOutDate ? (
             <>
@@ -223,11 +227,11 @@ export function StockSnapshot({
                 {formatDays(stock.daysLeft, locale)}
               </span>
               <span className="text-xs text-brand-subtle">
-                until {formatShortDate(stock.runOutDate, locale)}
+                {t.medications.stock.untilDate(formatShortDate(stock.runOutDate, locale))}
               </span>
             </>
           ) : (
-            <span className="text-sm font-semibold text-urgency-red">Ran out</span>
+            <span className="text-sm font-semibold text-urgency-red">{t.medications.card.ranOut}</span>
           )}
         </>
       ) : (
@@ -259,6 +263,8 @@ export function AmountStepper({
   inputRef: Ref<HTMLInputElement>;
   onChange: (value: string) => void;
 }) {
+  const { t } = useI18n();
+
   function step(delta: number) {
     const current = parseAmount(value) ?? 0;
     onChange(String(Math.min(max, Math.max(min, current + delta))));
@@ -270,7 +276,7 @@ export function AmountStepper({
         type="button"
         variant="outline"
         size="icon-lg"
-        aria-label="One tablet less"
+        aria-label={t.medications.oneLess}
         onClick={() => step(-1)}
         className="rounded-full"
       >
@@ -293,7 +299,7 @@ export function AmountStepper({
         type="button"
         variant="outline"
         size="icon-lg"
-        aria-label="One tablet more"
+        aria-label={t.medications.oneMore}
         onClick={() => step(1)}
         className="rounded-full"
       >

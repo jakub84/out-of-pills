@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { PageLoader } from "@/components/navigation/page-loader";
+import { EditProfileLoader, EditProfileTitle } from "@/components/profiles/edit-profile-title";
 import { ProfileForm } from "@/components/profiles/profile-form";
+import { getMessages } from "@/lib/i18n";
+import { hasLocale } from "@/lib/i18n/locales";
 import { updateProfile } from "@/lib/profiles/actions";
 import { getCaregiver, listProfiles } from "@/lib/profiles/dal";
 
 export const metadata: Metadata = { title: "Edit profile · Out of Pills" };
 
-type EditProfilePageProps = { params: Promise<{ id: string }> };
+type EditProfilePageProps = PageProps<"/[locale]/profiles/[id]/edit">;
 
-/** Opened from "Edit profile" in the sidebar row's ⋯; lands back on the profile. */
+/**
+ * Opened from "Edit profile" in the sidebar row's ⋯; lands back on the profile. `params` holds
+ * the runtime `[id]`, so it is read only inside the Suspense boundary.
+ */
 export default function EditProfilePage({ params }: EditProfilePageProps) {
   return (
     <div className="mx-auto w-full max-w-[1000px] px-4 py-8 sm:px-10 sm:py-12 lg:px-20">
       <div className="flex max-w-[760px] flex-col gap-8">
-        <h1 className="font-heading text-4xl font-normal text-foreground sm:text-[54px]">
-          Edit profile
-        </h1>
-        <Suspense fallback={<PageLoader />}>
+        <EditProfileTitle />
+        <Suspense fallback={<EditProfileLoader />}>
           <EditProfileForm params={params} />
         </Suspense>
       </div>
@@ -28,8 +31,9 @@ export default function EditProfilePage({ params }: EditProfilePageProps) {
 }
 
 /** Reads the session, caregiver and profiles: must stay inside the Suspense boundary above. */
-async function EditProfileForm({ params }: EditProfilePageProps) {
-  const { id } = await params;
+async function EditProfileForm({ params }: Pick<EditProfilePageProps, "params">) {
+  const { id, locale } = await params;
+  if (!hasLocale(locale)) notFound();
   const caregiver = await getCaregiver();
   if (!caregiver) redirect("/onboarding/name");
 
@@ -38,14 +42,15 @@ async function EditProfileForm({ params }: EditProfilePageProps) {
   if (!profile) redirect("/");
 
   const profileHref = `/?profile=${encodeURIComponent(profile.id)}`;
+  const t = getMessages(locale);
 
   return (
     <ProfileForm
       displayName={caregiver.displayName}
       action={updateProfile}
       backHref={profileHref}
-      backLabel="Cancel"
-      submitLabel="Save changes"
+      backLabel={t.common.cancel}
+      submitLabel={t.common.saveChanges}
       initial={{
         profileId: profile.id,
         name: profile.name,

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatNumber } from "@/lib/i18n/format";
 import { formatDays, formatShortDate } from "@/lib/medications/format";
 import type { Stock } from "@/lib/medications/stock";
 import {
@@ -19,9 +20,10 @@ import {
 import { cn } from "@/lib/utils";
 import { ChipGroup } from "./chip-group";
 import {
-  DOSE_OPTIONS,
+  DOSE_CHIPS,
   OTHER,
-  PACKAGE_OPTIONS,
+  PACKAGE_CHIPS,
+  chipOptions,
   packageSizeOf,
   type MedicationDraft,
 } from "./medication-draft";
@@ -74,10 +76,12 @@ export function MedicationDetailsStep({
   onNext,
   onBack,
 }: MedicationDetailsStepProps) {
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications;
   const ids = useId();
   const id = (suffix: string) => `${ids}-${suffix}`;
   const packageSize = packageSizeOf(draft);
-  const doseLabel = draft.scheduleKind === "daily" ? "Tablets per day" : "Tablets per dose";
+  const doseLabel = draft.scheduleKind === "daily" ? t.tabletsPerDay : t.tabletsPerDose;
 
   function stepPills(delta: number) {
     const current = parseAmount(input.pillsLeft) ?? 0;
@@ -94,8 +98,8 @@ export function MedicationDetailsStep({
     packageSize === null
       ? []
       : [
-          { value: "full", label: `Full package (${packageSize})` },
-          { value: "double", label: `2 packages (${packageSize * 2})` },
+          { value: "full", label: t.add.fullPackage(formatNumber(locale, packageSize)) },
+          { value: "double", label: t.add.twoPackages(formatNumber(locale, packageSize * 2)) },
         ];
 
   return (
@@ -106,7 +110,7 @@ export function MedicationDetailsStep({
             {/* Name and strength */}
             <div className="flex flex-col gap-3">
               <Label htmlFor={fieldIds.name} className="font-semibold">
-                Name and strength
+                {t.nameLabel}
               </Label>
               <Input
                 id={fieldIds.name}
@@ -119,20 +123,20 @@ export function MedicationDetailsStep({
               />
               <FieldError id={id("name-error")} message={errors.name} />
               <p id={id("name-hint")} className="text-[13px] text-brand-subtle">
-                Type it as on the package, e.g. Bisocard 5 mg.
+                {t.add.nameHint}
               </p>
             </div>
 
             {/* Package size */}
             <div className="flex flex-col gap-3">
               <p id={id("package-label")} className="text-sm font-semibold text-foreground">
-                Tablets in a full package
+                {t.packageLabel}
               </p>
               <ChipGroup
                 id={fieldIds.packageGroup}
                 labelledBy={id("package-label")}
                 describedBy={errors.packageSize ? id("package-error") : undefined}
-                options={PACKAGE_OPTIONS}
+                options={chipOptions(PACKAGE_CHIPS, locale)}
                 value={draft.packageChoice}
                 invalid={Boolean(errors.packageSize) && draft.packageChoice !== OTHER}
                 onValueChange={(value) => onChange({ packageChoice: value }, "packageSize")}
@@ -140,7 +144,7 @@ export function MedicationDetailsStep({
               {draft.packageChoice === OTHER ? (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={fieldIds.packageOther} className="text-[13px] font-normal">
-                    Tablets in your package
+                    {t.packageOtherLabel}
                   </Label>
                   <Input
                     id={fieldIds.packageOther}
@@ -162,14 +166,14 @@ export function MedicationDetailsStep({
             {/* Tablets left now */}
             <div className="flex flex-col gap-3">
               <Label htmlFor={fieldIds.pills} className="font-semibold">
-                How many tablets are left now?
+                {t.pillsLeftLabel}
               </Label>
               <div className="flex items-center gap-3">
                 <Button
                   type="button"
                   variant="outline"
                   size="icon-lg"
-                  aria-label="One tablet less"
+                  aria-label={t.oneLess}
                   onClick={() => stepPills(-1)}
                   className="rounded-full"
                 >
@@ -194,7 +198,7 @@ export function MedicationDetailsStep({
                   type="button"
                   variant="outline"
                   size="icon-lg"
-                  aria-label="One tablet more"
+                  aria-label={t.oneMore}
                   onClick={() => stepPills(1)}
                   className="rounded-full"
                 >
@@ -205,7 +209,7 @@ export function MedicationDetailsStep({
               {pillsOptions.length > 0 ? (
                 <>
                   <p id={id("pills-chips-label")} className="sr-only">
-                    Fill in from the package size
+                    {t.add.fillFromPackage}
                   </p>
                   <ChipGroup
                     labelledBy={id("pills-chips-label")}
@@ -220,7 +224,7 @@ export function MedicationDetailsStep({
                 </>
               ) : null}
               <p id={id("pills-hint")} className="text-[13px] text-brand-subtle">
-                Count once — we count for you from then on.
+                {t.add.pillsHint}
               </p>
             </div>
           </>
@@ -244,7 +248,7 @@ export function MedicationDetailsStep({
                 id={fieldIds.doseGroup}
                 labelledBy={id("dose-label")}
                 describedBy={errors.dailyDose ? id("dose-error") : undefined}
-                options={DOSE_OPTIONS}
+                options={chipOptions(DOSE_CHIPS, locale)}
                 value={draft.doseChoice}
                 invalid={Boolean(errors.dailyDose) && draft.doseChoice !== OTHER}
                 onValueChange={(value) => onChange({ doseChoice: value }, "dailyDose")}
@@ -252,7 +256,7 @@ export function MedicationDetailsStep({
               {draft.doseChoice === OTHER ? (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={fieldIds.doseOther} className="text-[13px] font-normal">
-                    {doseLabel} (halves allowed, e.g. 1.5)
+                    {t.doseOther(doseLabel, formatNumber(locale, 1.5))}
                   </Label>
                   <Input
                     id={fieldIds.doseOther}
@@ -284,7 +288,7 @@ export function MedicationDetailsStep({
           {section === "stock" ? (
             <DialogClose asChild>
               <Button type="button" variant="outline" size="lg" className="flex-1 sm:flex-none">
-                Cancel
+                {messages.common.cancel}
               </Button>
             </DialogClose>
           ) : (
@@ -296,11 +300,11 @@ export function MedicationDetailsStep({
               className="flex-1 sm:flex-none"
             >
               <ArrowLeft data-icon="inline-start" aria-hidden />
-              Back
+              {messages.common.back}
             </Button>
           )}
           <Button type="submit" size="lg" className="flex-1 sm:flex-none">
-            {section === "stock" ? "Next: dosage" : "Next: review"}
+            {section === "stock" ? t.add.nextDosage : t.add.nextReview}
             <ArrowRight data-icon="inline-end" aria-hidden />
           </Button>
         </div>
@@ -311,7 +315,7 @@ export function MedicationDetailsStep({
 
 /** "Lasts N days · until Fri 13 Nov" with an urgency dot; announced as it changes. */
 function StockPreview({ preview }: { preview: Stock | null }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <p aria-live="polite" className="flex min-w-0 items-center gap-2 text-sm text-foreground">
       {preview ? (
@@ -322,15 +326,17 @@ function StockPreview({ preview }: { preview: Stock | null }) {
           />
           {preview.runOutDate ? (
             <span>
-              Lasts <span className="font-semibold">{formatDays(preview.daysLeft, locale)}</span> · until{" "}
+              {t.medications.lasts}{" "}
+              <span className="font-semibold">{formatDays(preview.daysLeft, locale)}</span> ·{" "}
+              {t.medications.until}{" "}
               <span className="font-semibold">{formatShortDate(preview.runOutDate, locale)}</span>
             </span>
           ) : (
-            <span>Not enough for a dose</span>
+            <span>{t.medications.notEnoughForDose}</span>
           )}
         </>
       ) : (
-        <span className="text-brand-subtle">Enter the stock and dose to see how long it lasts.</span>
+        <span className="text-brand-subtle">{t.medications.add.previewEmpty}</span>
       )}
     </p>
   );

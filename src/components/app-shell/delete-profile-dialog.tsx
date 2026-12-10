@@ -21,17 +21,17 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { useWorkspaceActions, useWorkspacePaths } from "@/components/workspace/workspace-provider";
 import { profileDeletedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
+import type { Messages } from "@/lib/i18n";
 import { initialProfileFormState, type ProfileFormState } from "@/lib/profiles/form-state";
 import type { ProfileNavItem } from "@/lib/profiles/nav-items";
 
 type DeleteDialogProfile = Pick<ProfileNavItem, "id" | "name" | "medicationCount">;
 
 /** What goes with the profile; without a count (failed to load) it never claims a number. */
-function deletionImpact(medicationCount: number | null): string {
-  if (medicationCount === null) return "This deletes the profile and all its medications.";
-  if (medicationCount === 0) return "This deletes the profile.";
-  const noun = medicationCount === 1 ? "medication" : "medications";
-  return `This deletes the profile and its ${medicationCount} ${noun}.`;
+function deletionImpact(t: Messages["profiles"]["delete"], medicationCount: number | null): string {
+  if (medicationCount === null) return t.impactUnknown;
+  if (medicationCount === 0) return t.impactNone;
+  return t.impactCount(medicationCount);
 }
 
 /**
@@ -73,7 +73,7 @@ function DeleteProfileForm({
   onSaved: () => void;
 }) {
   const { navigate } = useNavigationPending();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const { deleteProfile } = useWorkspaceActions();
   const paths = useWorkspacePaths();
   const { setOpenMobile } = useSidebar();
@@ -112,10 +112,10 @@ function DeleteProfileForm({
 
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal break-words">
-          Delete {shown.name}?
+          {t.profiles.delete.title(shown.name)}
         </DialogTitle>
         <DialogDescription className="text-brand-subtle">
-          {deletionImpact(shown.medicationCount)} This can&apos;t be undone.
+          {deletionImpact(t.profiles.delete, shown.medicationCount)} {t.profiles.delete.irreversible}
         </DialogDescription>
       </DialogHeader>
 
@@ -134,7 +134,7 @@ function DeleteProfileForm({
             disabled={isPending}
             className="flex-1 sm:flex-none"
           >
-            Cancel
+            {t.common.cancel}
           </Button>
         </DialogClose>
         <Button
@@ -144,7 +144,7 @@ function DeleteProfileForm({
           disabled={isPending}
           className="flex-1 sm:flex-none"
         >
-          {isPending ? "Deleting…" : "Delete profile"}
+          {isPending ? t.profiles.delete.deleting : t.profiles.deleteTitle}
         </Button>
       </div>
     </form>

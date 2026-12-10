@@ -166,12 +166,14 @@ function useDemoContext(): DemoContextValue {
 /** Renders `children` once the demo has loaded, `fallback` (the page loader) until then. */
 export function DemoReady({
   children,
-  fallback = <PageLoader />,
+  fallback,
 }: {
   children: ReactNode;
   fallback?: ReactNode;
 }) {
-  return useDemoContext().loaded ? children : fallback;
+  const { locale } = useI18n();
+  if (useDemoContext().loaded) return children;
+  return fallback === undefined ? <PageLoader locale={locale} /> : fallback;
 }
 
 /** Reset demo and Create account; available before the demo has loaded. */
