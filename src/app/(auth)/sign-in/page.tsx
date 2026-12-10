@@ -6,6 +6,7 @@ import { AuthCard } from "@/app/_components/auth-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { SignInForm } from "../_components/sign-in-form";
 import { SignInIntro } from "../_components/sign-in-intro";
+import { TryDemoButton } from "../_components/try-demo-button";
 import { authHeadingClass, linkClass } from "../_components/text-field";
 
 export const metadata: Metadata = { title: "Log in · Out of Pills" };
@@ -20,15 +21,11 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           <LinkErrorNotice searchParams={searchParams} />
         </Suspense>
         <SignInForm />
+        <TryDemoButton />
         <p className="mt-2 text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
           <Link href="/sign-up" className={linkClass}>
             Sign up
-          </Link>
-        </p>
-        <p className="text-center text-sm text-muted-foreground">
-          <Link href="/demo" className={linkClass}>
-            Try without signing in
           </Link>
         </p>
       </div>
