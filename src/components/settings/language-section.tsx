@@ -39,7 +39,7 @@ export function LanguageSection() {
       // A failed request already showed an error toast: just let the user try again.
       const result = await runSaveAction(() => setLanguage(value), null, locale);
       if (result?.status === "success") {
-        noteLanguageChange(value);
+        noteLanguageChange(() => window.sessionStorage, value);
         window.location.reload();
         return;
       }

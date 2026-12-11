@@ -16,7 +16,7 @@ export function LanguageToast() {
   const { locale } = useI18n();
 
   useEffect(() => {
-    if (takeLanguageChange() === locale) toast.success(languageChangedMessage(locale));
+    if (takeLanguageChange(() => window.sessionStorage) === locale) toast.success(languageChangedMessage(locale));
   }, [locale]);
 
   return null;

@@ -30,9 +30,20 @@ export async function saveDisplayName(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  // The language is written only when the row is created: re-saving the name here must not
+  // replace a language already chosen in Settings (possibly on another device).
+  const { data: existing, error: readError } = await supabase
     .from("caregivers")
-    .upsert({ user_id: user.id, display_name: displayName, language: locale }, { onConflict: "user_id" });
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const { error } = readError
+    ? { error: readError }
+    : existing
+      ? await supabase.from("caregivers").update({ display_name: displayName }).eq("user_id", user.id)
+      : await supabase
+          .from("caregivers")
+          .insert({ user_id: user.id, display_name: displayName, language: locale });
 
   if (error) {
     return { status: "error", message: getMessages(locale).errors.generic, displayName };

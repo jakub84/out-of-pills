@@ -3,6 +3,11 @@ import { notFound } from "next/navigation";
 import { LanguageSection } from "@/components/settings/language-section";
 import { getMessages } from "@/lib/i18n";
 import { hasLocale } from "@/lib/i18n/locales";
+import { pageTitle } from "@/lib/i18n/metadata";
+
+export function generateMetadata({ params }: PageProps<"/[locale]/demo/settings">) {
+  return pageTitle(params, (t) => t.settings.title);
+}
 
 /** Demo Settings (FR-025): the language only; it changes this browser's cookie, never Supabase. */
 export default async function DemoSettingsPage({ params }: PageProps<"/[locale]/demo/settings">) {

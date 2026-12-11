@@ -8,9 +8,19 @@ import { LanguageToggle } from "@/components/i18n/language-toggle";
  * Shared shell of the auth and password-reset screens (mock 176:552): thin teal top border, white page,
  * centred card with a grey border, holding the wordmark and mascot, then the screen's content, and the
  * "English · Polski" language toggle at the bottom. An optional `aside` sits to the right of the card on
- * wide screens (the sign-in intro).
+ * wide screens (the sign-in intro). `languageToggle={false}` hides the toggle on screens used signed in
+ * (reset password), where it would change only the cookie and the account's language would come back at
+ * the next sign-in; signed-in users change the language in Settings.
  */
-export function AuthCard({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+export function AuthCard({
+  children,
+  aside,
+  languageToggle = true,
+}: {
+  children: ReactNode;
+  aside?: ReactNode;
+  languageToggle?: boolean;
+}) {
   return (
     <div className="flex flex-1 flex-col border-t-[3px] border-primary bg-card sm:items-center sm:justify-center sm:px-4 sm:py-10">
       <div className="flex w-full flex-1 flex-col sm:w-auto sm:flex-none lg:flex-row lg:items-start lg:gap-16 xl:gap-[115px]">
@@ -27,7 +37,7 @@ export function AuthCard({ children, aside }: { children: ReactNode; aside?: Rea
             />
           </div>
           <div className="w-full">{children}</div>
-          <LanguageToggle />
+          {languageToggle ? <LanguageToggle /> : null}
         </main>
         {aside ? <div className="hidden lg:block lg:pt-8">{aside}</div> : null}
       </div>

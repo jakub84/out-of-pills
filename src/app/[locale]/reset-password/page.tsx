@@ -23,7 +23,7 @@ export default async function ResetPasswordPage({ params }: PageProps<"/[locale]
   const t = getMessages(locale);
 
   return (
-    <AuthCard>
+    <AuthCard languageToggle={false}>
       <div className="flex flex-col gap-4">
         <h1 className={authHeadingClass}>{t.resetPassword.heading}</h1>
         <Suspense

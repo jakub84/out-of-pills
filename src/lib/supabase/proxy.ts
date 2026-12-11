@@ -94,6 +94,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return withLocaleCookie(response, locale, setCookie);
   }
 
+  // The same visible URL serves either language, picked by the cookie, with no `Vary: Cookie`.
+  // Safe on Vercel, which caches by the rewritten path (`/en/...` vs `/pl/...`); a cache placed in
+  // front of it that keys on the visible URL would need `Vary: Cookie` or `private` here.
   const url = request.nextUrl.clone();
   url.pathname = localizedPathname(locale, pathname);
   // Forward the request headers, so the refreshed session and the language cookie reach the page.
