@@ -11,6 +11,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { useNavigationPending } from "@/components/navigation/navigation-pending";
 import { PageLoader } from "@/components/navigation/page-loader";
 import { WorkspaceProvider, type WorkspaceActions } from "@/components/workspace/workspace-provider";
@@ -20,6 +21,8 @@ import { seedDemoState } from "@/lib/demo/sample-data";
 import type { DemoState } from "@/lib/demo/state";
 import { clearDemoState, loadDemoState, saveDemoState } from "@/lib/demo/storage";
 import { demoResetMessage } from "@/lib/feedback/messages";
+import { writeLocaleCookie } from "@/lib/i18n/cookie";
+import type { LanguageResult, Locale } from "@/lib/i18n/locales";
 import { todayInWarsaw } from "@/lib/medications/stock";
 
 type Demo = {
@@ -66,15 +69,25 @@ function createDemoStore(): DemoStore {
 const notLoadedOnServer = () => null;
 
 /**
- * The demo mutations as workspace actions. Each runs against the latest state, so quick
- * submits never start from the same one, and saves the result for the tab.
+ * The demo's language switch: only this browser's cookie changes. The language is not part of
+ * the demo store, and nothing reaches Supabase.
  */
-function demoActions(store: DemoStore): WorkspaceActions {
+async function demoSetLanguage(locale: Locale): Promise<LanguageResult> {
+  writeLocaleCookie(locale);
+  return { status: "success" };
+}
+
+/**
+ * The demo mutations as workspace actions. Each runs against the latest state, so quick
+ * submits never start from the same one, and saves the result for the tab. Errors are in
+ * `locale`, the page's language.
+ */
+function demoActions(store: DemoStore, locale: Locale): WorkspaceActions {
   function action<Result>(mutation: DemoMutation<Result>) {
     return async (_prevState: Result, formData: FormData): Promise<Result> => {
       const current = store.get();
       if (!current) throw new Error("The demo has not loaded yet.");
-      const { state: next, result } = mutation(current, formData, todayInWarsaw());
+      const { state: next, result } = mutation(current, formData, todayInWarsaw(), locale);
       if (next !== current) {
         saveDemoState(window.sessionStorage, next);
         store.set(next);
@@ -94,6 +107,7 @@ function demoActions(store: DemoStore): WorkspaceActions {
     createProfile: action(mutations.createProfile),
     updateProfile: action(mutations.updateProfile),
     deleteProfile: action(mutations.deleteProfile),
+    setLanguage: demoSetLanguage,
   };
 }
 
@@ -106,21 +120,25 @@ function demoActions(store: DemoStore): WorkspaceActions {
  */
 export function DemoProvider({ children }: { children: ReactNode }) {
   const { navigate } = useNavigationPending();
+  // Fixed for the provider's life: a language change reloads the page, and the `[locale]`
+  // root layout remounts with the new one.
+  const { locale } = useI18n();
   const [store] = useState(createDemoStore);
   // Created once: the workspace context is memoised on it.
-  const [actions] = useState(() => demoActions(store));
+  const [actions] = useState(() => demoActions(store, locale));
   const state = useSyncExternalStore(store.subscribe, store.get, notLoadedOnServer);
 
-  // Runs again when a hidden page is shown, so a demo cleared meanwhile starts fresh.
+  // Runs again when a hidden page is shown, so a demo cleared meanwhile starts fresh. Only a
+  // fresh seed takes the page's language; a stored demo keeps its names.
   useEffect(() => {
-    store.set(loadDemoState(window.sessionStorage, todayInWarsaw()));
-  }, [store]);
+    store.set(loadDemoState(window.sessionStorage, todayInWarsaw(), locale));
+  }, [store, locale]);
 
   const reset = useCallback(() => {
     clearDemoState(window.sessionStorage);
-    store.set(seedDemoState(todayInWarsaw()));
-    toast.success(demoResetMessage());
-  }, [store]);
+    store.set(seedDemoState(todayInWarsaw(), locale));
+    toast.success(demoResetMessage(locale));
+  }, [store, locale]);
 
   const exit = useCallback(() => {
     clearDemoState(window.sessionStorage);
@@ -148,12 +166,14 @@ function useDemoContext(): DemoContextValue {
 /** Renders `children` once the demo has loaded, `fallback` (the page loader) until then. */
 export function DemoReady({
   children,
-  fallback = <PageLoader />,
+  fallback,
 }: {
   children: ReactNode;
   fallback?: ReactNode;
 }) {
-  return useDemoContext().loaded ? children : fallback;
+  const { locale } = useI18n();
+  if (useDemoContext().loaded) return children;
+  return fallback === undefined ? <PageLoader locale={locale} /> : fallback;
 }
 
 /** Reset demo and Create account; available before the demo has loaded. */

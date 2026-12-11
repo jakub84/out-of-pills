@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { ProfileOverview } from "@/components/medications/profile-overview";
 import { PendingLink } from "@/components/navigation/navigation-pending";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { useDemo } from "./demo-provider";
  */
 export function DemoProfileScreen() {
   const { state, today } = useDemo();
+  const { locale, t } = useI18n();
   const paths = useWorkspacePaths();
   const requested = useSearchParams().get("profile");
   const profile = state.profiles.find((candidate) => candidate.id === requested) ?? state.profiles[0];
@@ -24,15 +26,13 @@ export function DemoProfileScreen() {
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="font-heading text-4xl font-normal text-foreground sm:text-[54px]">
-          No profiles yet
+          {t.demo.noProfilesTitle}
         </h1>
-        <p className="text-base text-brand-subtle">
-          Add a profile to track its medications, or reset the demo to bring the samples back.
-        </p>
+        <p className="text-base text-brand-subtle">{t.demo.noProfilesBody}</p>
         <Button asChild size="lg">
           <PendingLink href={paths.newProfile}>
             <Plus data-icon="inline-start" aria-hidden />
-            Add a profile
+            {t.profiles.addTitle}
           </PendingLink>
         </Button>
       </div>
@@ -40,5 +40,5 @@ export function DemoProfileScreen() {
   }
 
   const medications = state.medications.filter((medication) => medication.profileId === profile.id);
-  return <ProfileOverview profile={profile} medications={medications} today={today} />;
+  return <ProfileOverview profile={profile} medications={medications} today={today} locale={locale} />;
 }

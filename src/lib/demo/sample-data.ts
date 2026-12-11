@@ -1,3 +1,5 @@
+import { getMessages } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/locales";
 import { addDays } from "@/lib/medications/stock";
 import type { ProfileMedication } from "@/lib/medications/types";
 import type { Profile } from "@/lib/profiles/types";
@@ -14,15 +16,18 @@ const WEEKDAYS_MON_TO_FRI = 31;
 /**
  * Sample profiles and medications, counted relative to `today` (Warsaw, `YYYY-MM-DD`), so
  * the demo always shows the same picture: red, yellow, green, ran out and paused stock,
- * daily, every-N-days and weekday schedules, a portrait and an initial-only avatar.
+ * daily, every-N-days and weekday schedules, a portrait and an initial-only avatar. The
+ * caregiver and profile names are in `locale` ("Mom", "Dad", "Me" / "Mama", "Tata", "Ja");
+ * medication names are the same in both languages.
  */
-export function seedDemoState(today: string): DemoState {
+export function seedDemoState(today: string, locale: Locale): DemoState {
   const daysAgo = (n: number) => addDays(today, -n);
+  const names = getMessages(locale).demo.seed;
 
   const profiles: Profile[] = [
-    { id: MOM_ID, name: "Mom", kind: "parent", avatarColor: "rose", avatar: "mom" },
-    { id: DAD_ID, name: "Dad", kind: "parent", avatarColor: "mint", avatar: null },
-    { id: ME_ID, name: "Me", kind: "me", avatarColor: "lavender", avatar: null },
+    { id: MOM_ID, name: names.mom, kind: "parent", avatarColor: "rose", avatar: "mom" },
+    { id: DAD_ID, name: names.dad, kind: "parent", avatarColor: "mint", avatar: null },
+    { id: ME_ID, name: names.me, kind: "me", avatarColor: "lavender", avatar: null },
   ];
 
   const medications: ProfileMedication[] = [
@@ -112,5 +117,5 @@ export function seedDemoState(today: string): DemoState {
     },
   ];
 
-  return { version: DEMO_STATE_VERSION, caregiverName: "Alex", profiles, medications };
+  return { version: DEMO_STATE_VERSION, caregiverName: names.caregiverName, profiles, medications };
 }

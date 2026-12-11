@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,6 +63,8 @@ function RemoveMedicationForm({
   onSaved: () => void;
 }) {
   const { removeMedication } = useWorkspaceActions();
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications.remove;
   // Frozen once the removal succeeds, so the dialog keeps the name it opened with while it
   // closes, even if the card re-renders before it unmounts.
   const [frozen, setFrozen] = useState<RemoveDialogMedication | null>(null);
@@ -74,11 +77,12 @@ function RemoveMedicationForm({
       const result = await runSaveAction(
         () => guardSave(() => removeMedication(prev, formData)),
         initialStockFormState,
+        locale,
       );
       if (result.status === "success") {
         setFrozen(shown);
         // Before closing: the card unmounts after the revalidation, taking the dialog with it.
-        toast.success(medicationRemovedMessage(shown.name));
+        toast.success(medicationRemovedMessage(locale, shown.name));
         onSaved();
       }
       return result;
@@ -92,11 +96,11 @@ function RemoveMedicationForm({
 
       <DialogHeader className="gap-1.5 pr-8">
         <DialogTitle className="font-heading text-2xl font-normal break-words">
-          Remove {shown.name}?
+          {t.title(shown.name)}
         </DialogTitle>
         <DialogDescription className="text-brand-subtle">
-          This removes {shown.name} and its stock from this profile. This can&apos;t be undone.
-          {paused ? null : " To stop it for a while instead, use Pause."}
+          {t.description(shown.name)}
+          {paused ? null : t.pauseInstead}
         </DialogDescription>
       </DialogHeader>
 
@@ -115,7 +119,7 @@ function RemoveMedicationForm({
             disabled={isPending}
             className="flex-1 sm:flex-none"
           >
-            Cancel
+            {messages.common.cancel}
           </Button>
         </DialogClose>
         <Button
@@ -125,7 +129,7 @@ function RemoveMedicationForm({
           disabled={isPending}
           className="flex-1 sm:flex-none"
         >
-          {isPending ? "Removing…" : "Remove"}
+          {isPending ? t.removing : messages.medications.menu.remove}
         </Button>
       </div>
     </form>

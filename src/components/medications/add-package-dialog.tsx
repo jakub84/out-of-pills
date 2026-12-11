@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,8 @@ import {
 } from "@/components/ui/select";
 import { useWorkspaceActions } from "@/components/workspace/workspace-provider";
 import { packageAddedMessage } from "@/lib/feedback/messages";
+import { getMessages } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/locales";
 import { formatDays, formatDosage, formatTablets } from "@/lib/medications/format";
 import { addPackage as addPackageToStock, computeStock } from "@/lib/medications/stock";
 import {
@@ -50,11 +53,12 @@ const PACKAGE_COUNTS = [1, 2, 3] as const;
 const COMMON_PACKAGE_SIZES = [10, 14, 20, 28, 30, 50, 56, 60, 90, 100];
 
 /** "1 package" … "3 packages" of `size` tablets, within the per-add amount limit. */
-function packageCountOptions(size: number) {
+function packageCountOptions(size: number, locale: Locale) {
+  const { packageCount } = getMessages(locale).medications.addPackage;
   return PACKAGE_COUNTS.map((count) => ({
     count,
     value: String(count),
-    label: count === 1 ? "1 package" : `${count} packages`,
+    label: packageCount(count),
     tablets: count * size,
   })).filter((option) => option.tablets <= PACKAGE_AMOUNT_MAX);
 }
@@ -66,13 +70,15 @@ function packageCountOptions(size: number) {
 export function AddPackageDialog({ medication, today }: StockDialogProps) {
   const [open, setOpen] = useState(false);
   const { onOpenChange, guardSave } = useSaveGuard(setOpen);
+  const { t } = useI18n();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" size="md" className="w-full @3xl:w-auto @3xl:min-w-[148px]">
           <Plus data-icon="inline-start" className="size-3" aria-hidden />
-          Add package<span className="sr-only"> of {medication.name}</span>
+          {t.medications.addPackage.button}
+          <span className="sr-only">{t.medications.addPackage.buttonOf(medication.name)}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className={FORM_DIALOG_CONTENT_CLASS}>
@@ -95,35 +101,38 @@ function AddPackageForm({
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { addPackage } = useWorkspaceActions();
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications.addPackage;
+  const tabletsText = (amount: number) => messages.format.tablets(formatTablets(amount, locale));
   const id = useId();
   const now = computeStock(medication, today);
   const [packageSize, setPackageSize] = useState(medication.packageSize);
 
   // The resulting count must fit the 9999 limit too, like the server action checks.
   function validate(value: string): string | undefined {
-    const error = validatePackageAmount(value);
+    const error = validatePackageAmount(value, locale);
     if (error) return error;
     const tablets = parseAmount(value) as number;
-    return validateResultingCount(addPackageToStock(medication, today, tablets).pillsCounted);
+    return validateResultingCount(addPackageToStock(medication, today, tablets).pillsCounted, locale);
   }
 
   const form = useStockForm({
     action: addPackage,
     initialAmount: String(medication.packageSize),
     validate,
-    successMessage: (added) => packageAddedMessage(medication.name, added),
+    successMessage: (added) => packageAddedMessage(locale, medication.name, added),
     guardSave,
     onSaved,
   });
 
   // Preview only from a valid amount: addPackage throws on non-half or negative tablets.
-  const tablets = validatePackageAmount(form.amount) ? null : (parseAmount(form.amount) as number);
+  const tablets = validatePackageAmount(form.amount, locale) ? null : (parseAmount(form.amount) as number);
   const after =
     tablets === null ? null : computeStock(addPackageToStock(medication, today, tablets), today);
   const extendsBy = after ? after.daysLeft - now.daysLeft : null;
 
   // 1–3 whole packages of the chosen size; counts above the amount limit are left out.
-  const packageOptions = packageCountOptions(packageSize);
+  const packageOptions = packageCountOptions(packageSize, locale);
   const selectedCount = packageOptions.find((option) => option.tablets === tablets)?.count;
   const sizeChanged = packageSize !== medication.packageSize;
   const sizeOptions = [...new Set([...COMMON_PACKAGE_SIZES, medication.packageSize])].sort(
@@ -135,7 +144,7 @@ function AddPackageForm({
     const size = Number(value);
     setPackageSize(size);
     const count = selectedCount ?? 1;
-    const fits = packageCountOptions(size).find((option) => option.count === count);
+    const fits = packageCountOptions(size, locale).find((option) => option.count === count);
     form.changeAmount(String(fits ? fits.tablets : size));
   }
 
@@ -151,9 +160,9 @@ function AddPackageForm({
       <BaselineFields medication={medication} />
 
       <DialogHeader className="gap-1.5 pr-8">
-        <DialogTitle className="font-heading text-2xl font-normal">Add package</DialogTitle>
+        <DialogTitle className="font-heading text-2xl font-normal">{t.title}</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule)}
+          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule, locale)}
         </DialogDescription>
       </DialogHeader>
 
@@ -161,7 +170,7 @@ function AddPackageForm({
         {/* Sent only when changed: the action then saves it as the remembered size. */}
         {sizeChanged ? <input type="hidden" name="packageSize" value={packageSize} /> : null}
         <Label htmlFor={`${id}-size`} className="font-semibold">
-          Package size
+          {t.packageSize}
         </Label>
         <Select value={String(packageSize)} onValueChange={changePackageSize}>
           <SelectTrigger id={`${id}-size`} className="bg-card font-semibold">
@@ -170,21 +179,22 @@ function AddPackageForm({
           <SelectContent>
             {sizeOptions.map((size) => (
               <SelectItem key={size} value={String(size)}>
-                {size} tabl.{size === medication.packageSize ? " (remembered)" : ""}
+                {tabletsText(size)}
+                {size === medication.packageSize ? t.remembered : ""}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         {sizeChanged ? (
           <p className="text-[13px] text-brand-subtle">
-            {packageSize} tabl. will be remembered as the package size when you add.
+            {t.sizeChangedHint(tabletsText(packageSize))}
           </p>
         ) : null}
       </div>
 
       <div className="flex flex-col gap-3">
         <span id={`${id}-packages`} className="text-sm font-semibold">
-          Packages
+          {t.packages}
         </span>
         <ChipGroup
           labelledBy={`${id}-packages`}
@@ -199,7 +209,7 @@ function AddPackageForm({
 
       <div className="flex flex-col gap-3">
         <Label htmlFor={`${id}-tablets`} className="font-semibold">
-          Tablets to add
+          {t.tabletsToAdd}
         </Label>
         <AmountStepper
           id={`${id}-tablets`}
@@ -220,18 +230,18 @@ function AddPackageForm({
         <p className="text-sm text-foreground">
           {tablets !== null && extendsBy !== null ? (
             <>
-              <span className="font-semibold">+{formatTablets(tablets)} tabl.</span>
-              <span className="text-brand-subtle"> · stock lasts </span>
-              <span className="font-semibold">{formatDays(extendsBy)} longer</span>
+              <span className="font-semibold">+{tabletsText(tablets)}</span>
+              <span className="text-brand-subtle">{t.stockLasts}</span>
+              <span className="font-semibold">{t.longer(formatDays(extendsBy, locale))}</span>
             </>
           ) : (
-            <span className="text-brand-subtle">Enter the tablets to add to see the result.</span>
+            <span className="text-brand-subtle">{t.enterToSee}</span>
           )}
         </p>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <StockSnapshot label="Now" stock={now} />
+          <StockSnapshot label={t.now} stock={now} />
           <ArrowRight className="size-4 text-brand-subtle" aria-hidden />
-          <StockSnapshot label="After adding" stock={after} highlight />
+          <StockSnapshot label={t.afterAdding} stock={after} highlight />
         </div>
       </section>
 
@@ -250,15 +260,15 @@ function AddPackageForm({
             disabled={form.isPending}
             className="flex-1 sm:flex-none"
           >
-            Cancel
+            {messages.common.cancel}
           </Button>
         </DialogClose>
         <Button type="submit" size="lg" disabled={form.isPending} className="flex-1 sm:flex-none">
           {form.isPending
-            ? "Adding…"
+            ? t.adding
             : tablets !== null
-              ? `Add ${formatTablets(tablets)} tabl.`
-              : "Add tablets"}
+              ? t.addTablets(tabletsText(tablets))
+              : t.addTabletsEmpty}
         </Button>
       </div>
     </form>

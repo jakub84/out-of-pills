@@ -1,6 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, type Locale } from "@/lib/i18n/locales";
+import {
+  hasLocalePrefix,
+  isLocalizedPath,
+  localizedPathname,
+  resolveRequestLocale,
+} from "@/lib/i18n/routing";
+
 import type { Database } from "./database.types";
 
 /** Auth pages for signed-out users; signed-in users are sent to `/`. */
@@ -16,12 +24,35 @@ function matches(pathname: string, paths: string[]) {
   return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
+/** Where the optimistic auth check sends this request, or `null` to let it through. */
+function authRedirect(pathname: string, isSignedIn: boolean): string | null {
+  if (matches(pathname, PASS_THROUGH_PATHS) || matches(pathname, PUBLIC_PATHS)) return null;
+  if (matches(pathname, PUBLIC_AUTH_PATHS)) return isSignedIn ? "/" : null;
+  return isSignedIn ? null : "/sign-in";
+}
+
 /**
- * Refreshes the Supabase session cookies and applies optimistic auth redirects.
- * This is not the authoritative check — pages and actions use `getCurrentUser()`
- * from `@/lib/auth/dal`.
+ * Refreshes the Supabase session cookies, applies optimistic auth redirects and serves each
+ * page from its language's hidden `[locale]` segment. This is not the authoritative check —
+ * pages and actions use `getCurrentUser()` from `@/lib/auth/dal`.
  */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+
+  // The `[locale]` segment is internal: `/en/…` and `/pl/…` are not public URLs.
+  if (hasLocalePrefix(pathname)) {
+    return new NextResponse("Not Found", { status: 404 });
+  }
+
+  const { locale, setCookie } = resolveRequestLocale(
+    request.cookies.get(LOCALE_COOKIE)?.value,
+    request.headers.get("accept-language"),
+  );
+  if (setCookie) {
+    // Server code handling this same request (actions, route handlers) sees the language too.
+    request.cookies.set(LOCALE_COOKIE, locale);
+  }
+
   let response = NextResponse.next({ request });
   let cacheHeaders: Record<string, string> = {};
 
@@ -53,17 +84,24 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const { data } = await supabase.auth.getClaims();
   const isSignedIn = Boolean(data?.claims?.sub);
 
-  const { pathname } = request.nextUrl;
-
-  if (matches(pathname, PASS_THROUGH_PATHS) || matches(pathname, PUBLIC_PATHS)) {
-    return response;
+  const redirectTo = authRedirect(pathname, isSignedIn);
+  if (redirectTo) {
+    return withLocaleCookie(redirectWithCookies(request, redirectTo, response), locale, setCookie);
   }
 
-  if (matches(pathname, PUBLIC_AUTH_PATHS)) {
-    return isSignedIn ? redirectWithCookies(request, "/", response) : response;
+  // Route handlers (`/auth/*`), Next.js internals and files are served as they are.
+  if (!isLocalizedPath(pathname)) {
+    return withLocaleCookie(response, locale, setCookie);
   }
 
-  return isSignedIn ? response : redirectWithCookies(request, "/sign-in", response);
+  // The same visible URL serves either language, picked by the cookie, with no `Vary: Cookie`.
+  // Safe on Vercel, which caches by the rewritten path (`/en/...` vs `/pl/...`); a cache placed in
+  // front of it that keys on the visible URL would need `Vary: Cookie` or `private` here.
+  const url = request.nextUrl.clone();
+  url.pathname = localizedPathname(locale, pathname);
+  // Forward the request headers, so the refreshed session and the language cookie reach the page.
+  const rewrite = NextResponse.rewrite(url, { request: { headers: request.headers } });
+  return withLocaleCookie(copySessionState(response, rewrite), locale, setCookie);
 }
 
 /** Builds a redirect that keeps any refreshed session cookies and cache headers. */
@@ -75,12 +113,22 @@ function redirectWithCookies(
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   url.search = "";
-  const redirect = NextResponse.redirect(url);
-  from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return copySessionState(from, NextResponse.redirect(url));
+}
+
+/** Copies the refreshed session cookies and cache headers from `from` onto `to`. */
+function copySessionState(from: NextResponse, to: NextResponse): NextResponse {
+  from.cookies.getAll().forEach((cookie) => to.cookies.set(cookie));
   from.headers.forEach((value, key) => {
     if (["cache-control", "expires", "pragma"].includes(key.toLowerCase())) {
-      redirect.headers.set(key, value);
+      to.headers.set(key, value);
     }
   });
-  return redirect;
+  return to;
+}
+
+/** Stores the negotiated language when the request had no valid cookie. */
+function withLocaleCookie(response: NextResponse, locale: Locale, setCookie: boolean): NextResponse {
+  if (setCookie) response.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
+  return response;
 }

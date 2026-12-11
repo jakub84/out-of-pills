@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { PendingLink, useNavigationPending } from "@/components/navigation/navigation-pending";
 import { ProfileAvatar } from "@/components/profiles/profile-avatar";
 import {
@@ -28,6 +29,7 @@ export function ProfileNav({ profiles }: { profiles: ProfileNavItem[] }) {
   const { pendingHref } = useNavigationPending();
   const { setOpenMobile } = useSidebar();
   const paths = useWorkspacePaths();
+  const { t } = useI18n();
 
   // The base only lets URL parse a relative href; it is never used.
   const destination = pendingHref ? new URL(pendingHref, "http://localhost") : null;
@@ -86,7 +88,7 @@ export function ProfileNav({ profiles }: { profiles: ProfileNavItem[] }) {
                 {/* Stays the button's last child: only that span gets the ellipsis. */}
                 <span className="group-data-[collapsible=icon]:sr-only">
                   {profile.name}
-                  {profile.runningOut ? <span className="sr-only">, running out</span> : null}
+                  {profile.runningOut ? <span className="sr-only">{t.shell.runningOut}</span> : null}
                 </span>
               </PendingLink>
             </SidebarMenuButton>
@@ -95,7 +97,7 @@ export function ProfileNav({ profiles }: { profiles: ProfileNavItem[] }) {
         );
       })}
       <SidebarMenuItem className="mt-4">
-        <SidebarMenuButton asChild size="row" isActive={onAddPage} tooltip="Add new">
+        <SidebarMenuButton asChild size="row" isActive={onAddPage} tooltip={t.shell.addNew}>
           <PendingLink
             href={paths.newProfile}
             trackPending={!onAddPage}
@@ -108,7 +110,7 @@ export function ProfileNav({ profiles }: { profiles: ProfileNavItem[] }) {
             >
               <Plus className="size-3.5!" />
             </span>
-            <span className="group-data-[collapsible=icon]:sr-only">Add new</span>
+            <span className="group-data-[collapsible=icon]:sr-only">{t.shell.addNew}</span>
           </PendingLink>
         </SidebarMenuButton>
       </SidebarMenuItem>

@@ -4,6 +4,7 @@ import {
   AVATARS_BY_KIND,
   isAvatarForKind,
   isProfileAvatar,
+  validateDisplayName,
   PROFILE_AVATARS,
   PROFILE_KINDS,
   validateProfileFields,
@@ -69,40 +70,68 @@ describe("validateProfileFields", () => {
   const valid = { name: "Mom", kind: "parent", avatarColor: "rose", avatar: "grandma" };
 
   it("accepts a valid set of fields", () => {
-    expect(validateProfileFields(valid)).toEqual({});
+    expect(validateProfileFields(valid, "en")).toEqual({});
   });
 
   it("accepts an empty avatar as no avatar", () => {
-    expect(validateProfileFields({ ...valid, avatar: "" })).toEqual({});
+    expect(validateProfileFields({ ...valid, avatar: "" }, "en")).toEqual({});
   });
 
   it("rejects an empty or too long name", () => {
-    expect(validateProfileFields({ ...valid, name: "   " })).toEqual({
+    expect(validateProfileFields({ ...valid, name: "   " }, "en")).toEqual({
       name: "Enter a profile name",
     });
-    expect(validateProfileFields({ ...valid, name: "a".repeat(41) })).toEqual({
+    expect(validateProfileFields({ ...valid, name: "a".repeat(41) }, "en")).toEqual({
       name: "Use at most 40 characters",
     });
   });
 
   it("rejects an unknown kind without checking the avatar against it", () => {
-    expect(validateProfileFields({ ...valid, kind: "pet" })).toEqual({
+    expect(validateProfileFields({ ...valid, kind: "pet" }, "en")).toEqual({
       kind: "Choose whose medications these are",
     });
   });
 
   it("rejects an unknown avatar colour", () => {
-    expect(validateProfileFields({ ...valid, avatarColor: "red" })).toEqual({
+    expect(validateProfileFields({ ...valid, avatarColor: "red" }, "en")).toEqual({
       avatarColor: "Choose an avatar colour",
     });
   });
 
   it("rejects an avatar not allowed for the kind, or unknown", () => {
-    expect(validateProfileFields({ ...valid, avatar: "son" })).toEqual({
+    expect(validateProfileFields({ ...valid, avatar: "son" }, "en")).toEqual({
       avatar: "Choose an avatar from the list",
     });
-    expect(validateProfileFields({ ...valid, avatar: "robot" })).toEqual({
+    expect(validateProfileFields({ ...valid, avatar: "robot" }, "en")).toEqual({
       avatar: "Choose an avatar from the list",
     });
+  });
+});
+
+describe("validation in Polish", () => {
+  const valid = { name: "Mama", kind: "parent", avatarColor: "rose", avatar: "mom" };
+
+  it("asks for the names in Polish", () => {
+    expect(validateDisplayName("", "pl")).toBe("Wpisz swoje imię");
+    expect(validateDisplayName("a".repeat(41), "pl")).toBe("Użyj najwyżej 40 znaków");
+    expect(validateProfileFields({ ...valid, name: "" }, "pl")).toEqual({ name: "Wpisz nazwę profilu" });
+  });
+
+  it("explains the choices in Polish", () => {
+    expect(validateProfileFields({ ...valid, kind: "pet", avatarColor: "red" }, "pl")).toEqual({
+      kind: "Wybierz, czyje to leki",
+      avatarColor: "Wybierz kolor awatara",
+    });
+    expect(validateProfileFields({ ...valid, avatar: "son" }, "pl")).toEqual({
+      avatar: "Wybierz awatar z listy",
+    });
+  });
+});
+
+describe("validateDisplayName", () => {
+  it("requires 1 to 40 characters", () => {
+    expect(validateDisplayName("Alex", "en")).toBeUndefined();
+    expect(validateDisplayName("  ", "en")).toBe("Enter your first name");
+    expect(validateDisplayName("a".repeat(41), "en")).toBe("Use at most 40 characters");
   });
 });

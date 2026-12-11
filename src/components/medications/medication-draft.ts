@@ -1,3 +1,6 @@
+import { getMessages } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/format";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
 import {
   INTERVAL_DAYS_MAX,
   INTERVAL_DAYS_MIN,
@@ -23,19 +26,16 @@ export const DOSE_CHIPS = ["0.5", "1", "2", "3"] as const;
 export const EVERY_DAYS_CHIPS = ["2", "3", "7"] as const;
 export const OTHER = "other";
 
-/** Chip options for the package size and daily dose, each with "Other" last. */
-export const PACKAGE_OPTIONS = [
-  ...PACKAGE_CHIPS.map((value) => ({ value, label: value })),
-  { value: OTHER, label: "Other" },
-];
-export const DOSE_OPTIONS = [
-  ...DOSE_CHIPS.map((value) => ({ value, label: value })),
-  { value: OTHER, label: "Other" },
-];
-export const EVERY_DAYS_OPTIONS = [
-  ...EVERY_DAYS_CHIPS.map((value) => ({ value, label: value })),
-  { value: OTHER, label: "Other" },
-];
+/**
+ * Chip options for preset values (PACKAGE_CHIPS, DOSE_CHIPS, EVERY_DAYS_CHIPS) with "Other"
+ * last, labelled in the page's language ("0.5" / "0,5"); the values stay as the form posts them.
+ */
+export function chipOptions(chips: readonly string[], locale: Locale) {
+  return [
+    ...chips.map((value) => ({ value, label: formatNumber(locale, Number(value)) })),
+    { value: OTHER, label: getMessages(locale).medications.other },
+  ];
+}
 
 export type ScheduleKind = Schedule["kind"];
 
@@ -157,10 +157,13 @@ export const initialDraft: MedicationDraft = {
   doseOther: "",
 };
 
+// The helpers below use the validators only as checks: an error's wording never shows, so they
+// pass DEFAULT_LOCALE rather than take the page's language.
+
 /** The package size, when valid. */
 export function packageSizeOf(draft: MedicationDraft): number | null {
   const value = draft.packageChoice === OTHER ? draft.packageOther : draft.packageChoice;
-  return validatePackageSize(value) ? null : parseAmount(value);
+  return validatePackageSize(value, DEFAULT_LOCALE) ? null : parseAmount(value);
 }
 
 /** The form values as typed (derived "left now" included). */
@@ -182,8 +185,13 @@ export function draftInput(draft: MedicationDraft, today: string): MedicationInp
 
 /** Stock as of today for a count made today, or null while the numbers or schedule are invalid. */
 export function previewStock(input: MedicationInput, today: string): Stock | null {
-  if (validatePillsLeft(input.pillsLeft) || validateDailyDose(input.dailyDose)) return null;
-  const schedule = validateSchedule(input, today);
+  if (
+    validatePillsLeft(input.pillsLeft, DEFAULT_LOCALE) ||
+    validateDailyDose(input.dailyDose, DEFAULT_LOCALE)
+  ) {
+    return null;
+  }
+  const schedule = validateSchedule(input, today, DEFAULT_LOCALE);
   const pillsCounted = parseAmount(input.pillsLeft);
   const dailyDose = parseAmount(input.dailyDose);
   if (pillsCounted === null || dailyDose === null || !schedule.ok) return null;

@@ -3,6 +3,7 @@
 import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { useNavigationPending } from "@/components/navigation/navigation-pending";
 import {
   DropdownMenu,
@@ -31,6 +32,7 @@ export function ProfileOptionsMenu({ profile }: ProfileOptionsMenuProps) {
   const paths = useWorkspacePaths();
   const { setOpenMobile } = useSidebar();
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  const { t } = useI18n();
 
   function openEditPage() {
     navigate(paths.editProfile(profile.id));
@@ -52,7 +54,7 @@ export function ProfileOptionsMenu({ profile }: ProfileOptionsMenuProps) {
         {/* Centred in the 48px row; the row's name truncates before it (see ProfileNav). */}
         <DropdownMenuTrigger asChild>
           <SidebarMenuAction
-            aria-label={`Options for ${profile.name}`}
+            aria-label={t.common.optionsFor(profile.name)}
             className="top-1/2 right-3 w-7 -translate-y-1/2 [&>svg]:size-5"
           >
             <Ellipsis aria-hidden />
@@ -61,11 +63,11 @@ export function ProfileOptionsMenu({ profile }: ProfileOptionsMenuProps) {
         <DropdownMenuContent side="bottom" align="end" className="w-48">
           <DropdownMenuItem onSelect={openEditPage}>
             <Pencil aria-hidden />
-            Edit profile
+            {t.profiles.editTitle}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog("delete")}>
             <Trash2 aria-hidden />
-            Delete profile
+            {t.profiles.deleteTitle}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

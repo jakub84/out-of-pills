@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,14 +41,14 @@ import {
 } from "@/lib/medications/validation";
 import { cn } from "@/lib/utils";
 import { ChipGroup, focusChipGroup } from "./chip-group";
+import { formatNumber } from "@/lib/i18n/format";
 import {
   DOSE_CHIPS,
-  DOSE_OPTIONS,
   OTHER,
   PACKAGE_CHIPS,
-  PACKAGE_OPTIONS,
   changeSchedule,
   chipChoice,
+  chipOptions,
   scheduleDraftFrom,
   scheduleInputOf,
   type ScheduleDraft,
@@ -184,6 +185,8 @@ function EditMedicationForm({
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { editMedication } = useWorkspaceActions();
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications;
   const ids = useId();
   const id = (suffix: string) => `${ids}-${suffix}`;
   const pillsRef = useRef<HTMLInputElement>(null);
@@ -199,14 +202,14 @@ function EditMedicationForm({
   const dailyDose = draft.doseChoice === OTHER ? draft.doseOther : draft.doseChoice;
   const scheduleInput = scheduleInputOf(draft, today);
   const manual = draft.pillsMode === "manual";
-  const doseLabel = draft.scheduleKind === "daily" ? "Tablets per day" : "Tablets per dose";
+  const doseLabel = draft.scheduleKind === "daily" ? t.tabletsPerDay : t.tabletsPerDose;
 
   // Previews only from valid values: editStock throws on non-half or out-of-range values.
-  const dose = validateDailyDose(dailyDose) ? null : (parseAmount(dailyDose) as number);
-  const checkedSchedule = validateSchedule(scheduleInput, today);
+  const dose = validateDailyDose(dailyDose, locale) ? null : (parseAmount(dailyDose) as number);
+  const checkedSchedule = validateSchedule(scheduleInput, today, locale);
   const schedule = checkedSchedule.ok ? checkedSchedule.schedule : null;
   const typedPills =
-    manual && !validatePillsLeft(draft.pillsManual) ? (parseAmount(draft.pillsManual) as number) : null;
+    manual && !validatePillsLeft(draft.pillsManual, locale) ? (parseAmount(draft.pillsManual) as number) : null;
   // Untouched, pills left follow the dose and schedule like the server's auto mode; today's
   // count otherwise.
   const autoPills =
@@ -253,9 +256,10 @@ function EditMedicationForm({
       const result = await runSaveAction(
         () => guardSave(() => editMedication(prev, formData)),
         initialMedicationFormState,
+        locale,
       );
       if (result.status === "success") {
-        toast.success(medicationUpdatedMessage(readField(formData, "name").trim()));
+        toast.success(medicationUpdatedMessage(locale, readField(formData, "name").trim()));
         onSaved();
       } else if (result.fieldErrors) {
         showErrors(result.fieldErrors);
@@ -290,6 +294,7 @@ function EditMedicationForm({
         pillsLeft,
         ...scheduleInput,
       },
+      locale,
       today,
     );
     if (!result.ok) {
@@ -311,17 +316,17 @@ function EditMedicationForm({
       <input type="hidden" name="shownOn" value={today} />
 
       <DialogHeader className="gap-1.5 pr-8">
-        <DialogTitle className="font-heading text-2xl font-normal">Edit medication</DialogTitle>
+        <DialogTitle className="font-heading text-2xl font-normal">{t.edit.title}</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {seed.name} · {formatDosage(seed.dailyDose, seed.schedule)}
-          {paused ? " · Paused" : ""}
+          {seed.name} · {formatDosage(seed.dailyDose, seed.schedule, locale)}
+          {paused ? ` · ${messages.urgency.label.paused}` : ""}
         </DialogDescription>
       </DialogHeader>
 
       {/* Name and strength */}
       <div className="flex flex-col gap-3">
         <Label htmlFor={id("name")} className="font-semibold">
-          Name and strength
+          {t.nameLabel}
         </Label>
         <Input
           id={id("name")}
@@ -339,13 +344,13 @@ function EditMedicationForm({
       {/* Package size */}
       <div className="flex flex-col gap-3">
         <p id={id("package-label")} className="text-sm font-semibold text-foreground">
-          Tablets in a full package
+          {t.packageLabel}
         </p>
         <ChipGroup
           id={id("package")}
           labelledBy={id("package-label")}
           describedBy={errors.packageSize ? id("package-error") : undefined}
-          options={PACKAGE_OPTIONS}
+          options={chipOptions(PACKAGE_CHIPS, locale)}
           value={draft.packageChoice}
           invalid={Boolean(errors.packageSize) && draft.packageChoice !== OTHER}
           onValueChange={(value) => change({ packageChoice: value }, "packageSize")}
@@ -353,7 +358,7 @@ function EditMedicationForm({
         {draft.packageChoice === OTHER ? (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={id("package-other")} className="text-[13px] font-normal">
-              Tablets in your package
+              {t.packageOtherLabel}
             </Label>
             <Input
               id={id("package-other")}
@@ -388,7 +393,7 @@ function EditMedicationForm({
           id={id("dose")}
           labelledBy={id("dose-label")}
           describedBy={errors.dailyDose ? id("dose-error") : undefined}
-          options={DOSE_OPTIONS}
+          options={chipOptions(DOSE_CHIPS, locale)}
           value={draft.doseChoice}
           invalid={Boolean(errors.dailyDose) && draft.doseChoice !== OTHER}
           onValueChange={(value) => change({ doseChoice: value }, "dailyDose")}
@@ -396,7 +401,7 @@ function EditMedicationForm({
         {draft.doseChoice === OTHER ? (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={id("dose-other")} className="text-[13px] font-normal">
-              {doseLabel} (halves allowed, e.g. 1.5)
+              {t.doseOther(doseLabel, formatNumber(locale, 1.5))}
             </Label>
             <Input
               id={id("dose-other")}
@@ -416,7 +421,7 @@ function EditMedicationForm({
       {/* Tablets left now */}
       <div className="flex flex-col gap-3">
         <Label htmlFor={id("pills")} className="font-semibold">
-          How many tablets are left now?
+          {t.pillsLeftLabel}
         </Label>
         <AmountStepper
           id={id("pills")}
@@ -433,19 +438,15 @@ function EditMedicationForm({
         />
         <FieldError id={id("pills-error")} message={errors.pillsLeft} />
         <p id={id("pills-hint")} className="text-[13px] text-brand-subtle">
-          {paused
-            ? "This medication is paused, so the count stays as it is until you resume it."
-            : "Lowering the dose assumes today's dose at the old amount was already taken."}
+          {paused ? t.pausedCountHint : t.edit.lowerDoseHint}
         </p>
       </div>
 
       <div aria-live="polite" className="border-t pt-5">
         {preview ? (
-          <StockLine label="After saving" stock={preview} showDot />
+          <StockLine label={t.edit.after} stock={preview} showDot />
         ) : (
-          <p className="text-sm text-brand-subtle">
-            Enter the dose, how often and tablets left to see the result.
-          </p>
+          <p className="text-sm text-brand-subtle">{t.edit.enterToSee}</p>
         )}
       </div>
 
@@ -464,11 +465,11 @@ function EditMedicationForm({
             disabled={isPending}
             className="flex-1 sm:flex-none"
           >
-            Cancel
+            {messages.common.cancel}
           </Button>
         </DialogClose>
         <Button type="submit" size="lg" disabled={isPending} className="flex-1 sm:flex-none">
-          {isPending ? "Saving…" : "Save changes"}
+          {isPending ? messages.common.saving : messages.common.saveChanges}
         </Button>
       </div>
     </form>

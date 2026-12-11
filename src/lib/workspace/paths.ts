@@ -7,6 +7,7 @@ export type WorkspacePaths = {
   profile: (id: string) => string;
   newProfile: string;
   editProfile: (id: string) => string;
+  settings: string;
   /** The profile id in `<base>/profiles/<id>/edit`, or `null` for any other path. */
   editedProfileId: (pathname: string) => string | null;
 };
@@ -21,6 +22,7 @@ export function workspacePaths(basePath: WorkspaceBasePath): WorkspacePaths {
     profile: (id) => `${home}?profile=${encodeURIComponent(id)}`,
     newProfile: `${basePath}/profiles/new`,
     editProfile: (id) => `${basePath}/profiles/${encodeURIComponent(id)}/edit`,
+    settings: `${basePath}/settings`,
     editedProfileId: (pathname) => {
       if (!pathname.startsWith(editPrefix) || !pathname.endsWith("/edit")) return null;
       const segment = pathname.slice(editPrefix.length, -"/edit".length);

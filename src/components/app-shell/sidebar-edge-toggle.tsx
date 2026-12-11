@@ -2,6 +2,7 @@
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 
@@ -11,6 +12,7 @@ import { useSidebar } from "@/components/ui/sidebar";
  */
 export function SidebarEdgeToggle() {
   const { state, toggleSidebar } = useSidebar();
+  const { t } = useI18n();
   const expanded = state === "expanded";
   const Icon = expanded ? PanelLeftClose : PanelLeftOpen;
 
@@ -19,7 +21,7 @@ export function SidebarEdgeToggle() {
       type="button"
       size="icon-sm"
       onClick={toggleSidebar}
-      aria-label={expanded ? "Collapse profiles" : "Expand profiles"}
+      aria-label={expanded ? t.shell.collapseProfiles : t.shell.expandProfiles}
       aria-expanded={expanded}
       className="absolute top-6 -right-4 z-20 hidden rounded-full shadow-sm md:inline-flex"
     >

@@ -2,6 +2,7 @@
 
 import { createContext, use, useMemo, type ReactNode } from "react";
 
+import type { LanguageResult, Locale } from "@/lib/i18n/locales";
 import type { MedicationFormState, StockFormState } from "@/lib/medications/form-state";
 import type { ProfileFormState } from "@/lib/profiles/form-state";
 import { workspacePaths, type WorkspaceBasePath, type WorkspacePaths } from "@/lib/workspace/paths";
@@ -23,6 +24,8 @@ export type WorkspaceActions = {
   createProfile: FormAction<ProfileFormState>;
   updateProfile: FormAction<ProfileFormState>;
   deleteProfile: FormAction<ProfileFormState>;
+  /** Saves a language choice; the caller then reloads the page in that language. */
+  setLanguage: (locale: Locale) => Promise<LanguageResult>;
 };
 
 type Workspace = { paths: WorkspacePaths; actions: WorkspaceActions };

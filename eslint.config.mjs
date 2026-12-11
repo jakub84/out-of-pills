@@ -26,7 +26,8 @@ const eslintConfig = defineConfig([
   {
     // Demo mode never writes to Supabase (AGENTS.md): demo code cannot import a Supabase client,
     // the data access layer or the server actions. Overrides the rule above for src/components/demo.
-    files: ["src/lib/demo/**", "src/components/demo/**", "src/app/demo/**"],
+    // Brackets are escaped: unescaped, `[locale]` would be a glob character class.
+    files: ["src/lib/demo/**", "src/components/demo/**", "src/app/\\[locale\\]/demo/**"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -42,6 +43,17 @@ const eslintConfig = defineConfig([
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // User-facing text lives in src/lib/i18n/messages/{en,pl}.ts (AGENTS.md): flags bare JSX
+    // text, so new English can't slip into a component. Only punctuation and symbols may stay.
+    files: ["src/components/**/*.tsx", "src/app/**/*.tsx"],
+    rules: {
+      "react/jsx-no-literals": [
+        "error",
+        { noStrings: false, allowedStrings: ["·", "+", ":", ".", "(", ")", "–", "—", "…"] },
       ],
     },
   },

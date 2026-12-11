@@ -47,7 +47,7 @@ function shown(medication: ProfileMedication): Record<string, string> {
 }
 
 function seed(): DemoState {
-  return seedDemoState(DEC_9);
+  return seedDemoState(DEC_9, "en");
 }
 
 function medicationNamed(state: DemoState, name: string): ProfileMedication {
@@ -81,6 +81,7 @@ describe("demo medication mutations", () => {
         nextDoseDay: "2026-12-10",
       }),
       DEC_9,
+      "en",
     );
     expect(result).toEqual({ status: "success" });
     const added = next.medications.at(-1);
@@ -105,6 +106,7 @@ describe("demo medication mutations", () => {
       state,
       form({ profileId: profileNamed(state, "Me").id, name: "", packageSize: "0", pillsLeft: "x", dailyDose: "1" }),
       DEC_9,
+      "en",
     );
     expect(result.status).toBe("error");
     expect(result.fieldErrors).toMatchObject({
@@ -121,6 +123,7 @@ describe("demo medication mutations", () => {
       state,
       form({ profileId: UNKNOWN_ID, name: "X", packageSize: "30", pillsLeft: "30", dailyDose: "1" }),
       DEC_9,
+      "en",
     );
     expect(result).toEqual({ status: "error", message: GENERIC_ERROR });
   });
@@ -132,6 +135,7 @@ describe("demo medication mutations", () => {
       state,
       form({ ...shown(metformin), tablets: "60", packageSize: "120" }),
       DEC_9,
+      "en",
     );
     expect(result).toEqual({ status: "success" });
     expect(medicationNamed(next, "Metformin")).toMatchObject({
@@ -145,8 +149,8 @@ describe("demo medication mutations", () => {
     const state = seed();
     const metformin = medicationNamed(state, "Metformin");
     const fields = form({ ...shown(metformin), tablets: "60" });
-    const first = addPackage(state, fields, DEC_9);
-    const second = addPackage(first.state, fields, DEC_9);
+    const first = addPackage(state, fields, DEC_9, "en");
+    const second = addPackage(first.state, fields, DEC_9, "en");
     expect(second.result).toEqual({ status: "error", message: STALE_ERROR });
     expect(second.state).toBe(first.state);
   });
@@ -154,25 +158,25 @@ describe("demo medication mutations", () => {
   it("checks the tablets and the resulting count like the server", () => {
     const state = seed();
     const metformin = medicationNamed(state, "Metformin");
-    expect(addPackage(state, form({ ...shown(metformin), tablets: "0" }), DEC_9).result).toMatchObject({
+    expect(addPackage(state, form({ ...shown(metformin), tablets: "0" }), DEC_9, "en").result).toMatchObject({
       status: "error",
       fieldErrors: { tablets: expect.any(String) },
     });
-    const full = correctPillCount(state, form({ ...shown(metformin), tablets: "9990" }), DEC_9).state;
+    const full = correctPillCount(state, form({ ...shown(metformin), tablets: "9990" }), DEC_9, "en").state;
     expect(
-      addPackage(full, form({ ...shown(medicationNamed(full, "Metformin")), tablets: "20" }), DEC_9).result,
+      addPackage(full, form({ ...shown(medicationNamed(full, "Metformin")), tablets: "20" }), DEC_9, "en").result,
     ).toEqual({ status: "error", fieldErrors: { tablets: "That would be more than 9999 tablets" } });
   });
 
   it("does not restock a paused medication or an unknown one", () => {
     const state = seed();
     const magnesium = medicationNamed(state, "Magnesium");
-    expect(addPackage(state, form({ ...shown(magnesium), tablets: "10" }), DEC_9).result).toEqual({
+    expect(addPackage(state, form({ ...shown(magnesium), tablets: "10" }), DEC_9, "en").result).toEqual({
       status: "error",
       message: GENERIC_ERROR,
     });
     const unknown = { ...shown(magnesium), medicationId: UNKNOWN_ID, tablets: "10" };
-    expect(correctPillCount(state, form(unknown), DEC_9).result).toEqual({
+    expect(correctPillCount(state, form(unknown), DEC_9, "en").result).toEqual({
       status: "error",
       message: GENERIC_ERROR,
     });
@@ -185,6 +189,7 @@ describe("demo medication mutations", () => {
       state,
       form({ ...shown(ramipril), tablets: "12.5" }),
       DEC_9,
+      "en",
     );
     expect(result).toEqual({ status: "success" });
     expect(medicationNamed(next, "Ramipril")).toMatchObject({ pillsCounted: 12.5, countedOn: DEC_9 });
@@ -208,6 +213,7 @@ describe("demo medication mutations", () => {
           ...fields,
         }),
         DEC_9,
+        "en",
       );
 
     const renamed = edit({});
@@ -233,17 +239,17 @@ describe("demo medication mutations", () => {
   it("pauses and resumes, and refuses to pause twice", () => {
     const state = seed();
     const cetirizine = medicationNamed(state, "Cetirizine");
-    const paused = pauseMedication(state, form(shown(cetirizine)), DEC_9);
+    const paused = pauseMedication(state, form(shown(cetirizine)), DEC_9, "en");
     expect(paused.result).toEqual({ status: "success" });
     const pausedMedication = medicationNamed(paused.state, "Cetirizine");
     expect(pausedMedication.pausedOn).toBe(DEC_9);
 
-    expect(pauseMedication(paused.state, form(shown(pausedMedication)), DEC_9).result).toEqual({
+    expect(pauseMedication(paused.state, form(shown(pausedMedication)), DEC_9, "en").result).toEqual({
       status: "error",
       message: STALE_ERROR,
     });
 
-    const resumed = resumeMedication(paused.state, form(shown(pausedMedication)), DEC_9);
+    const resumed = resumeMedication(paused.state, form(shown(pausedMedication)), DEC_9, "en");
     expect(resumed.result).toEqual({ status: "success" });
     expect(medicationNamed(resumed.state, "Cetirizine")).toMatchObject({ pausedOn: null, countedOn: DEC_9 });
   });
@@ -251,10 +257,10 @@ describe("demo medication mutations", () => {
   it("removes a medication, and treats an already removed one as removed", () => {
     const state = seed();
     const ramipril = medicationNamed(state, "Ramipril");
-    const { state: next, result } = removeMedication(state, form({ medicationId: ramipril.id }), DEC_9);
+    const { state: next, result } = removeMedication(state, form({ medicationId: ramipril.id }), DEC_9, "en");
     expect(result).toEqual({ status: "success" });
     expect(next.medications.map((m) => m.id)).not.toContain(ramipril.id);
-    expect(removeMedication(next, form({ medicationId: ramipril.id }), DEC_9)).toEqual({
+    expect(removeMedication(next, form({ medicationId: ramipril.id }), DEC_9, "en")).toEqual({
       state: next,
       result: { status: "success" },
     });
@@ -266,7 +272,7 @@ describe("demo profile mutations", () => {
 
   it("creates a profile and returns its id", () => {
     const state = seed();
-    const { state: next, result } = createProfile(state, form(profileFields), DEC_9);
+    const { state: next, result } = createProfile(state, form(profileFields), DEC_9, "en");
     expect(result).toEqual({ status: "success", profileId: expect.any(String) });
     expect(next.profiles.at(-1)).toEqual({
       id: result.profileId,
@@ -283,6 +289,7 @@ describe("demo profile mutations", () => {
       state,
       form({ ...profileFields, name: " ", kind: "me", avatar: "dog" }),
       DEC_9,
+      "en",
     );
     expect(result).toEqual({
       status: "error",
@@ -298,6 +305,7 @@ describe("demo profile mutations", () => {
       state,
       form({ ...profileFields, profileId: mom.id, name: "Mum", avatar: "" }),
       DEC_9,
+      "en",
     );
     expect(result).toEqual({ status: "success", profileId: mom.id });
     expect(profileNamed(next, "Mum")).toEqual({
@@ -307,7 +315,7 @@ describe("demo profile mutations", () => {
       avatarColor: "sand",
       avatar: null,
     });
-    expect(updateProfile(state, form({ ...profileFields, profileId: UNKNOWN_ID }), DEC_9).result).toEqual({
+    expect(updateProfile(state, form({ ...profileFields, profileId: UNKNOWN_ID }), DEC_9, "en").result).toEqual({
       status: "error",
       message: GENERIC_ERROR,
     });
@@ -316,9 +324,40 @@ describe("demo profile mutations", () => {
   it("deletes a profile with its medications", () => {
     const state = seed();
     const dad = profileNamed(state, "Dad");
-    const { state: next, result } = deleteProfile(state, form({ profileId: dad.id }), DEC_9);
+    const { state: next, result } = deleteProfile(state, form({ profileId: dad.id }), DEC_9, "en");
     expect(result).toEqual({ status: "success" });
     expect(next.profiles.map((p) => p.name)).toEqual(["Mom", "Me"]);
     expect(next.medications.some((m) => m.profileId === dad.id)).toBe(false);
+  });
+});
+
+describe("demo mutations in Polish", () => {
+  it("returns Polish field errors", () => {
+    const state = seed();
+    const { result } = addMedication(
+      state,
+      form({ profileId: profileNamed(state, "Me").id, name: "", packageSize: "30", pillsLeft: "10", dailyDose: "1" }),
+      DEC_9,
+      "pl",
+    );
+    expect(result).toEqual({
+      status: "error",
+      fieldErrors: expect.objectContaining({ name: "Wpisz nazwę leku" }),
+    });
+  });
+
+  it("returns Polish server errors", () => {
+    const state = seed();
+    const cetirizine = medicationNamed(state, "Cetirizine");
+    const paused = pauseMedication(state, form(shown(cetirizine)), DEC_9, "pl");
+    // The same screen submitted again: the stock already changed.
+    expect(pauseMedication(paused.state, form(shown(cetirizine)), DEC_9, "pl").result).toEqual({
+      status: "error",
+      message: "Stan leku właśnie się zmienił — sprawdź liczby i spróbuj ponownie.",
+    });
+    expect(deleteProfile(state, form({ profileId: "not-a-uuid" }), DEC_9, "pl").result).toEqual({
+      status: "error",
+      message: "Coś poszło nie tak. Spróbuj ponownie.",
+    });
   });
 });

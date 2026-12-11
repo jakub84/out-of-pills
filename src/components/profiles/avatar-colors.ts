@@ -1,4 +1,4 @@
-import type { AvatarColor, ProfileAvatar } from "@/lib/profiles/validation";
+import type { AvatarColor } from "@/lib/profiles/validation";
 
 /** Background utility per stored avatar colour (tokens in globals.css); full class names so Tailwind sees them. */
 export const avatarBgClass: Record<AvatarColor, string> = {
@@ -10,26 +10,5 @@ export const avatarBgClass: Record<AvatarColor, string> = {
   stone: "bg-avatar-stone",
 };
 
-/** Human-readable colour names for screen readers. */
-export const avatarColorLabel: Record<AvatarColor, string> = {
-  mint: "Mint",
-  slate: "Slate",
-  sand: "Sand",
-  rose: "Rose",
-  lavender: "Lavender",
-  stone: "Stone",
-};
-
-/** Human-readable avatar names for the picker. */
-export const avatarLabel: Record<ProfileAvatar, string> = {
-  woman: "Woman",
-  man: "Man",
-  mom: "Mom",
-  dad: "Dad",
-  grandma: "Grandma",
-  grandpa: "Grandpa",
-  son: "Son",
-  daughter: "Daughter",
-  cat: "Cat",
-  dog: "Dog",
-};
+// The colour and avatar names for screen readers and the picker live in the dictionaries:
+// `profiles.avatarColors` and `profiles.avatars` (`src/lib/i18n/messages`).

@@ -2,7 +2,12 @@
  * Pure validation helpers shared by the auth server actions.
  * They mirror the Supabase auth policy in `supabase/config.toml`
  * (minimum_password_length = 8, password_requirements = "letters_digits").
+ * Error messages are in `locale` (the caller's language).
  */
+
+import { getMessages } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locales";
 
 export const PASSWORD_MIN_LENGTH = 8;
 
@@ -21,21 +26,23 @@ export function readPassword(formData: FormData, name: string): string {
 }
 
 /** Returns an error message, or `undefined` when the email is acceptable. */
-export function validateEmail(email: string): string | undefined {
-  if (!email) return "Enter your email address";
-  if (!EMAIL_PATTERN.test(email)) return "Enter a valid email address";
+export function validateEmail(email: string, locale: Locale): string | undefined {
+  const t = getMessages(locale).validation.auth;
+  if (!email) return t.emailRequired;
+  if (!EMAIL_PATTERN.test(email)) return t.emailInvalid;
   return undefined;
 }
 
 /** Returns an error message, or `undefined` when the password meets the policy. */
-export function validatePassword(password: string): string | undefined {
-  if (!password) return "Enter a password";
+export function validatePassword(password: string, locale: Locale): string | undefined {
+  const t = getMessages(locale).validation.auth;
+  if (!password) return t.passwordRequired;
   if (
     password.length < PASSWORD_MIN_LENGTH ||
     !/[A-Za-z]/.test(password) ||
     !/[0-9]/.test(password)
   ) {
-    return `Use at least ${PASSWORD_MIN_LENGTH} characters with at least one letter and one digit`;
+    return t.passwordPolicy(formatNumber(locale, PASSWORD_MIN_LENGTH));
   }
   return undefined;
 }
@@ -44,8 +51,10 @@ export function validatePassword(password: string): string | undefined {
 export function validatePasswordConfirmation(
   password: string,
   confirmation: string,
+  locale: Locale,
 ): string | undefined {
-  if (!confirmation) return "Confirm your new password";
-  if (confirmation !== password) return "Passwords do not match";
+  const t = getMessages(locale).validation.auth;
+  if (!confirmation) return t.confirmationRequired;
+  if (confirmation !== password) return t.confirmationMismatch;
   return undefined;
 }

@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,7 +56,6 @@ type AddMedicationDialogProps = {
 
 type Step = 1 | 2 | 3;
 
-const STEPS = ["Medication details", "Dosage", "Review & confirm"] as const;
 const FIELD_ORDER: MedicationField[] = ["name", "packageSize", "pillsLeft", "schedule", "dailyDose"];
 /** The step that asks for each field. */
 const FIELD_STEP: Record<MedicationField, 1 | 2> = {
@@ -70,13 +70,14 @@ const FIELD_STEP: Record<MedicationField, 1 | 2> = {
 export function AddMedicationDialog({ profileId, profileName, today }: AddMedicationDialogProps) {
   const [open, setOpen] = useState(false);
   const { onOpenChange, guardSave } = useSaveGuard(setOpen);
+  const { t } = useI18n();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button size="lg">
           <Plus data-icon="inline-start" aria-hidden />
-          Add medication
+          {t.medications.add.button}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -107,6 +108,8 @@ function AddMedicationWizard({
   onSaved,
 }: AddMedicationDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { addMedication } = useWorkspaceActions();
+  const { locale, t } = useI18n();
+  const steps = t.medications.add.steps;
   const [step, setStep] = useState<Step>(1);
   const [draft, setDraft] = useState<MedicationDraft>(initialDraft);
   const [errors, setErrors] = useState<MedicationFieldErrors>({});
@@ -129,9 +132,10 @@ function AddMedicationWizard({
       const result = await runSaveAction(
         () => guardSave(() => addMedication(prev, formData)),
         initialMedicationFormState,
+        locale,
       );
       if (result.status === "success") {
-        toast.success(medicationAddedMessage(readField(formData, "name")));
+        toast.success(medicationAddedMessage(locale, readField(formData, "name")));
         onSaved();
       } else if (result.fieldErrors) {
         const fieldErrors = result.fieldErrors;
@@ -146,7 +150,7 @@ function AddMedicationWizard({
 
   const input = draftInput(draft, today);
   const preview = previewStock(input, today);
-  const validated = validateMedication(input, today);
+  const validated = validateMedication(input, locale, today);
 
   function focusElement(id: string) {
     document.getElementById(id)?.focus();
@@ -219,13 +223,13 @@ function AddMedicationWizard({
           tabIndex={-1}
           className="font-heading text-2xl font-normal outline-none sm:text-[28px]"
         >
-          Add medication
+          {t.medications.add.title}
         </DialogTitle>
         <DialogDescription className="text-brand-subtle">
-          For {profileName} · Step {step} of {STEPS.length}: {STEPS[step - 1]}
+          {t.medications.add.stepDescription(profileName, step, steps.length, steps[step - 1])}
         </DialogDescription>
         <ol aria-hidden className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm sm:gap-x-4">
-          {STEPS.map((label, index) => {
+          {steps.map((label, index) => {
             const number = index + 1;
             const current = number === step;
             return (

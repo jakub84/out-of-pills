@@ -4,19 +4,14 @@ import { revalidatePath } from "next/cache";
 
 import { getCurrentUser } from "@/lib/auth/dal";
 import { readField } from "@/lib/auth/validation";
+import { getMessages } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/locales";
+import { getRequestLocale } from "@/lib/i18n/server";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import type { MedicationFormState, StockFormState } from "./form-state";
 import { sameColumns, scheduleColumns, scheduleFromColumns } from "./schedule-columns";
-import {
-  DAY_CHANGED_ERROR,
-  GENERIC_ERROR,
-  STALE_ERROR,
-  UUID_PATTERN,
-  matchesBaseline,
-  readBaseline,
-  readScheduleInput,
-} from "./stock-form";
+import { UUID_PATTERN, matchesBaseline, readBaseline, readScheduleInput } from "./stock-form";
 import {
   addPackage as addPackageToStock,
   correctCount,
@@ -52,20 +47,25 @@ export async function addMedication(
   formData: FormData,
 ): Promise<MedicationFormState> {
   await getCurrentUser();
+  const locale = await getRequestLocale();
+  const errors = getMessages(locale).errors;
 
   const profileId = readField(formData, "profileId");
-  const result = validateMedication({
-    name: readField(formData, "name"),
-    packageSize: readField(formData, "packageSize"),
-    pillsLeft: readField(formData, "pillsLeft"),
-    dailyDose: readField(formData, "dailyDose"),
-    ...readScheduleInput(formData),
-  });
+  const result = validateMedication(
+    {
+      name: readField(formData, "name"),
+      packageSize: readField(formData, "packageSize"),
+      pillsLeft: readField(formData, "pillsLeft"),
+      dailyDose: readField(formData, "dailyDose"),
+      ...readScheduleInput(formData),
+    },
+    locale,
+  );
   if (!result.ok) {
     return { status: "error", fieldErrors: result.fieldErrors };
   }
   if (!profileId) {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
 
   const { name, packageSize, pillsLeft, dailyDose, schedule } = result.values;
@@ -81,11 +81,11 @@ export async function addMedication(
 
   if (error) {
     if (error.code === DAY_CHANGED_SQLSTATE) {
-      return { status: "error", message: DAY_CHANGED_ERROR };
+      return { status: "error", message: errors.dayChanged };
     }
     // Keep the failure visible in the server logs; the user only sees the generic message.
     console.error("addMedication insert failed", error);
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
 
   // Refresh the main screen so the new medication shows without a reload.
@@ -120,12 +120,17 @@ type GuardedOutcome =
  * the user was shown. The update itself is guarded by the same baseline, so two submits with
  * the same expected values change the medication once; the second gets the stale error.
  * RLS scopes the row to the caller's profiles: a foreign or unknown id surfaces as the
- * generic error. Callers check the session first.
+ * generic error. Callers check the session first; messages are in `locale`.
  */
-async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise<GuardedOutcome> {
+async function guardedUpdate(
+  formData: FormData,
+  locale: Locale,
+  update: GuardedUpdate,
+): Promise<GuardedOutcome> {
+  const errors = getMessages(locale).errors;
   const baseline = readBaseline(formData);
   if (!baseline) {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
 
   const supabase = await createClient();
@@ -139,10 +144,10 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
 
   if (selectError) {
     console.error(`${update.action} select failed`, selectError);
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
   if (!row) {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
 
   // PostgREST may return numeric columns as strings; normalise to numbers.
@@ -154,7 +159,7 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
   });
   if (!storedSchedule) {
     console.error(`${update.action}: stored schedule is invalid`, row.id);
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
   const stored: Required<StockInput> = {
     pillsCounted: Number(row.pills_counted),
@@ -165,12 +170,12 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
   };
   if (!matchesBaseline(stored, baseline)) {
     revalidatePath("/", "layout");
-    return { status: "error", message: STALE_ERROR };
+    return { status: "error", message: errors.stale };
   }
 
   const next = update.rebase(stored, todayInWarsaw());
   if ("error" in next) {
-    if (next.error === STALE_ERROR) revalidatePath("/", "layout");
+    if (next.error === errors.stale) revalidatePath("/", "layout");
     return { status: "error", message: next.error };
   }
   const resultError = update.validateResult?.(next.pillsCounted);
@@ -219,16 +224,16 @@ async function guardedUpdate(formData: FormData, update: GuardedUpdate): Promise
   if (updateError) {
     if (updateError.code === DAY_CHANGED_SQLSTATE) {
       revalidatePath("/", "layout");
-      return { status: "error", message: DAY_CHANGED_ERROR };
+      return { status: "error", message: errors.dayChanged };
     }
     // Keep the failure visible in the server logs; the user only sees the generic message.
     console.error(`${update.action} update failed`, updateError);
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
   if (!updated || updated.length === 0) {
     // Someone changed the baseline between the select and the update.
     revalidatePath("/", "layout");
-    return { status: "error", message: STALE_ERROR };
+    return { status: "error", message: errors.stale };
   }
 
   // Refresh the main screen so the new figures show without a reload.
@@ -246,7 +251,11 @@ type StockUpdate = Omit<GuardedUpdate, "rebase"> & {
 };
 
 /** Restock and correction: validates `tablets`, then runs the guarded update. */
-async function updateStock(formData: FormData, update: StockUpdate): Promise<StockFormState> {
+async function updateStock(
+  formData: FormData,
+  locale: Locale,
+  update: StockUpdate,
+): Promise<StockFormState> {
   await getCurrentUser();
 
   const tabletsInput = readField(formData, "tablets");
@@ -257,7 +266,7 @@ async function updateStock(formData: FormData, update: StockUpdate): Promise<Sto
   // Non-null: validated above.
   const tablets = parseAmount(tabletsInput) as number;
 
-  const outcome = await guardedUpdate(formData, {
+  const outcome = await guardedUpdate(formData, locale, {
     ...update,
     rebase: (stored, today) => update.rebase(stored, today, tablets),
   });
@@ -276,19 +285,21 @@ export async function addPackage(
   _prevState: StockFormState,
   formData: FormData,
 ): Promise<StockFormState> {
+  const locale = await getRequestLocale();
+  const errors = getMessages(locale).errors;
   const packageSizeInput = readField(formData, "packageSize");
   // The dropdown only offers valid sizes, so a bad value is a tampered request: generic error.
-  if (packageSizeInput && validatePackageSize(packageSizeInput)) {
+  if (packageSizeInput && validatePackageSize(packageSizeInput, locale)) {
     await getCurrentUser();
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
 
-  return updateStock(formData, {
+  return updateStock(formData, locale, {
     action: "addPackage",
-    validateTablets: validatePackageAmount,
+    validateTablets: (value) => validatePackageAmount(value, locale),
     rebase: (stored, today, tablets) =>
-      stored.pausedOn !== null ? { error: GENERIC_ERROR } : addPackageToStock(stored, today, tablets),
-    validateResult: validateResultingCount,
+      stored.pausedOn !== null ? { error: errors.generic } : addPackageToStock(stored, today, tablets),
+    validateResult: (pillsCounted) => validateResultingCount(pillsCounted, locale),
     packageSize: packageSizeInput ? (parseAmount(packageSizeInput) as number) : undefined,
   });
 }
@@ -298,9 +309,10 @@ export async function correctPillCount(
   _prevState: StockFormState,
   formData: FormData,
 ): Promise<StockFormState> {
-  return updateStock(formData, {
+  const locale = await getRequestLocale();
+  return updateStock(formData, locale, {
     action: "correctPillCount",
-    validateTablets: validatePillsLeft,
+    validateTablets: (value) => validatePillsLeft(value, locale),
     rebase: correctCount,
   });
 }
@@ -319,19 +331,24 @@ export async function editMedication(
   formData: FormData,
 ): Promise<MedicationFormState> {
   await getCurrentUser();
+  const locale = await getRequestLocale();
+  const errors = getMessages(locale).errors;
 
   const pillsMode = readField(formData, "pillsMode");
   if (pillsMode !== "auto" && pillsMode !== "manual") {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
-  const result = validateMedicationEdit({
-    name: readField(formData, "name"),
-    packageSize: readField(formData, "packageSize"),
-    dailyDose: readField(formData, "dailyDose"),
-    pillsMode,
-    pillsLeft: readField(formData, "pillsLeft"),
-    ...readScheduleInput(formData),
-  });
+  const result = validateMedicationEdit(
+    {
+      name: readField(formData, "name"),
+      packageSize: readField(formData, "packageSize"),
+      dailyDose: readField(formData, "dailyDose"),
+      pillsMode,
+      pillsLeft: readField(formData, "pillsLeft"),
+      ...readScheduleInput(formData),
+    },
+    locale,
+  );
   if (!result.ok) {
     return { status: "error", fieldErrors: result.fieldErrors };
   }
@@ -341,9 +358,9 @@ export async function editMedication(
   // midnight), which would still hold yesterday's dose and push the date later.
   if (pillsMode === "manual" && readField(formData, "shownOn") !== todayInWarsaw()) {
     revalidatePath("/", "layout");
-    return { status: "error", message: DAY_CHANGED_ERROR };
+    return { status: "error", message: errors.dayChanged };
   }
-  const outcome = await guardedUpdate(formData, {
+  const outcome = await guardedUpdate(formData, locale, {
     action: "editMedication",
     rebase: (stored, today) => editStock(stored, today, { dailyDose, schedule, pillsLeft }),
     name,
@@ -362,15 +379,17 @@ export async function pauseMedication(
   formData: FormData,
 ): Promise<StockFormState> {
   await getCurrentUser();
+  const locale = await getRequestLocale();
+  const errors = getMessages(locale).errors;
 
-  const outcome = await guardedUpdate(formData, {
+  const outcome = await guardedUpdate(formData, locale, {
     action: "pauseMedication",
     // Already paused: the request came from an outdated screen.
     rebase: (stored, today) =>
-      stored.pausedOn !== null ? { error: STALE_ERROR } : pauseStock(stored, today),
+      stored.pausedOn !== null ? { error: errors.stale } : pauseStock(stored, today),
   });
   // No result check is configured, so `invalid` cannot happen.
-  return outcome.status === "invalid" ? { status: "error", message: GENERIC_ERROR } : outcome;
+  return outcome.status === "invalid" ? { status: "error", message: errors.generic } : outcome;
 }
 
 /**
@@ -382,15 +401,17 @@ export async function resumeMedication(
   formData: FormData,
 ): Promise<StockFormState> {
   await getCurrentUser();
+  const locale = await getRequestLocale();
+  const errors = getMessages(locale).errors;
 
-  const outcome = await guardedUpdate(formData, {
+  const outcome = await guardedUpdate(formData, locale, {
     action: "resumeMedication",
     // Not paused: the request came from an outdated screen.
     rebase: (stored, today) =>
-      stored.pausedOn === null ? { error: STALE_ERROR } : resumeStock(stored, today),
+      stored.pausedOn === null ? { error: errors.stale } : resumeStock(stored, today),
   });
   // No result check is configured, so `invalid` cannot happen.
-  return outcome.status === "invalid" ? { status: "error", message: GENERIC_ERROR } : outcome;
+  return outcome.status === "invalid" ? { status: "error", message: errors.generic } : outcome;
 }
 
 /**
@@ -403,10 +424,11 @@ export async function removeMedication(
   formData: FormData,
 ): Promise<StockFormState> {
   await getCurrentUser();
+  const errors = getMessages(await getRequestLocale()).errors;
 
   const medicationId = readField(formData, "medicationId");
   if (!UUID_PATTERN.test(medicationId)) {
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
 
   const supabase = await createClient();
@@ -415,7 +437,7 @@ export async function removeMedication(
   if (error) {
     // Keep the failure visible in the server logs; the user only sees the generic message.
     console.error("removeMedication delete failed", error);
-    return { status: "error", message: GENERIC_ERROR };
+    return { status: "error", message: errors.generic };
   }
 
   // Refresh the main screen so the card, tiles and sidebar dot update without a reload.

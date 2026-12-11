@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { orderListCopiedMessage } from "@/lib/feedback/messages";
+import type { Locale } from "@/lib/i18n/locales";
 import {
   ORDER_PACKS_MAX,
   ORDER_PACKS_MIN,
@@ -42,12 +44,12 @@ type OrderListDialogProps = { profileId: string; profileName: string; groups: Ur
 const TEXT_MIN_ROWS = 3;
 const TEXT_MAX_ROWS = 8;
 
-function textFor(groups: UrgencyGroups, choices: OrderChoices): string {
+function textFor(groups: UrgencyGroups, choices: OrderChoices, locale: Locale): string {
   const ticked = tickedOrderIds(groups, choices.ticks);
   const selection = new Map(
     [...ticked].map((id) => [id, choices.packs[id] ?? ORDER_PACKS_MIN] as const),
   );
-  return buildOrderText(orderCandidates(groups), selection);
+  return buildOrderText(orderCandidates(groups), selection, locale);
 }
 
 /**
@@ -56,11 +58,13 @@ function textFor(groups: UrgencyGroups, choices: OrderChoices): string {
  * database); no actions, so the app and the demo share it.
  */
 export function OrderListDialog({ profileId, profileName, groups }: OrderListDialogProps) {
+  const { t } = useI18n();
+
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" size="lg">
-          Order list
+          {t.medications.orderList.button}
         </Button>
       </DialogTrigger>
       <DialogContent className={FORM_DIALOG_CONTENT_CLASS}>
@@ -76,13 +80,15 @@ function OrderListBody({
   profileName,
   groups,
 }: OrderListDialogProps) {
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications.orderList;
   const candidates = orderCandidates(groups);
   // Mounted only after the user opens the dialog, so this never runs on the server.
   const [choices, setChoices] = useState<OrderChoices>(() =>
     loadOrderChoices(() => window.sessionStorage, profileId),
   );
   // Editable; regenerated from the ticks whenever a tick or a pack count changes.
-  const [text, setText] = useState(() => textFor(groups, choices));
+  const [text, setText] = useState(() => textFor(groups, choices, locale));
   const [copyFailed, setCopyFailed] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -92,7 +98,7 @@ function OrderListBody({
   function update(next: OrderChoices) {
     setChoices(next);
     saveOrderChoices(() => window.sessionStorage, profileId, next);
-    setText(textFor(groups, next));
+    setText(textFor(groups, next, locale));
     setCopyFailed(false);
   }
 
@@ -118,7 +124,7 @@ function OrderListBody({
       textRef.current?.setSelectionRange(0, text.length);
       return;
     }
-    toast.success(orderListCopiedMessage());
+    toast.success(orderListCopiedMessage(locale));
   }
 
   const lineCount = text === "" ? 0 : text.split("\n").length;
@@ -126,10 +132,9 @@ function OrderListBody({
   return (
     <div className="flex flex-col gap-5">
       <DialogHeader className="gap-1.5 pr-8">
-        <DialogTitle className="font-heading text-2xl font-normal">Order list</DialogTitle>
+        <DialogTitle className="font-heading text-2xl font-normal">{t.title}</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          Choose what to order for {profileName}. Medications running out are ticked unless you
-          untick them.
+          {t.description(profileName)}
         </DialogDescription>
       </DialogHeader>
 
@@ -160,7 +165,7 @@ function OrderListBody({
                   type="button"
                   variant="outline"
                   size="icon-sm"
-                  aria-label={`Fewer packs of ${item.name}`}
+                  aria-label={t.fewerPacks(item.name)}
                   disabled={!checked || count <= ORDER_PACKS_MIN}
                   onClick={() => changePacks(item.id, -1)}
                 >
@@ -179,7 +184,7 @@ function OrderListBody({
                   type="button"
                   variant="outline"
                   size="icon-sm"
-                  aria-label={`More packs of ${item.name}`}
+                  aria-label={t.morePacks(item.name)}
                   disabled={!checked || count >= ORDER_PACKS_MAX}
                   onClick={() => changePacks(item.id, 1)}
                 >
@@ -192,7 +197,7 @@ function OrderListBody({
       </ul>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="order-list-text">Text to copy</Label>
+        <Label htmlFor="order-list-text">{t.textLabel}</Label>
         <textarea
           id="order-list-text"
           ref={textRef}
@@ -201,21 +206,16 @@ function OrderListBody({
             setText(event.target.value);
             setCopyFailed(false);
           }}
-          placeholder="Tick a medication to add it to the list, or type here."
+          placeholder={t.placeholder}
           rows={Math.min(TEXT_MAX_ROWS, Math.max(TEXT_MIN_ROWS, lineCount))}
           className="w-full resize-y rounded-xl border bg-card px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
-        <p className="text-xs text-muted-foreground">
-          You can edit the text. Changing a tick or a pack count writes the list again.
-        </p>
+        <p className="text-xs text-muted-foreground">{t.textHint}</p>
       </div>
 
       {copyFailed ? (
         <Alert>
-          <AlertDescription>
-            Couldn&apos;t copy automatically. The list is selected — copy it with your
-            device&apos;s copy command.
-          </AlertDescription>
+          <AlertDescription>{t.copyFailed}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -228,11 +228,11 @@ function OrderListBody({
           onClick={copy}
           className="flex-1 sm:flex-none"
         >
-          Copy
+          {t.copy}
         </Button>
         <DialogClose asChild>
           <Button type="button" size="lg" className="flex-1 sm:flex-none">
-            Close
+            {messages.common.close}
           </Button>
         </DialogClose>
       </div>

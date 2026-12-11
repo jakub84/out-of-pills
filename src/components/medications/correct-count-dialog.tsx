@@ -4,6 +4,7 @@ import { useId } from "react";
 
 import { FORM_DIALOG_CONTENT_CLASS } from "@/components/dialogs/form-dialog";
 import { useSaveGuard, type GuardSave } from "@/components/dialogs/use-save-guard";
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,6 +67,8 @@ function CorrectCountForm({
   onSaved,
 }: StockDialogProps & { guardSave: GuardSave; onSaved: () => void }) {
   const { correctPillCount } = useWorkspaceActions();
+  const { locale, t: messages } = useI18n();
+  const t = messages.medications.correctCount;
   const id = useId();
   const paused = medication.pausedOn !== null;
   // While paused this is the frozen count; the correction keeps the pause.
@@ -74,14 +77,14 @@ function CorrectCountForm({
   const form = useStockForm({
     action: correctPillCount,
     initialAmount: String(expected),
-    validate: validatePillsLeft,
-    successMessage: (counted) => countCorrectedMessage(medication.name, counted),
+    validate: (value) => validatePillsLeft(value, locale),
+    successMessage: (counted) => countCorrectedMessage(locale, medication.name, counted),
     guardSave,
     onSaved,
   });
 
   // Preview only from a valid amount: correctCount throws on non-half or negative tablets.
-  const tablets = validatePillsLeft(form.amount) ? null : (parseAmount(form.amount) as number);
+  const tablets = validatePillsLeft(form.amount, locale) ? null : (parseAmount(form.amount) as number);
   const after =
     tablets === null ? null : computeStock(correctCount(medication, today, tablets), today);
   const errorId = `${id}-error`;
@@ -97,19 +100,22 @@ function CorrectCountForm({
       <BaselineFields medication={medication} />
 
       <DialogHeader className="gap-1.5 pr-8">
-        <DialogTitle className="font-heading text-2xl font-normal">Correct the count</DialogTitle>
+        <DialogTitle className="font-heading text-2xl font-normal">{t.title}</DialogTitle>
         <DialogDescription className="break-words text-brand-subtle">
-          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule)}
+          {medication.name} · {formatDosage(medication.dailyDose, medication.schedule, locale)}
         </DialogDescription>
       </DialogHeader>
 
       <p className="rounded-xl border bg-card px-4 py-3 text-sm text-foreground">
-        We expect now: <span className="font-semibold">{formatTablets(expected)} tabl.</span>
+        {t.expectNow}{" "}
+        <span className="font-semibold">
+          {messages.format.tablets(formatTablets(expected, locale))}
+        </span>
       </p>
 
       <div className="flex flex-col gap-3">
         <Label htmlFor={`${id}-tablets`} className="font-semibold">
-          How many tablets do you have now?
+          {t.label}
         </Label>
         <AmountStepper
           id={`${id}-tablets`}
@@ -124,18 +130,15 @@ function CorrectCountForm({
         />
         <FieldError id={errorId} message={form.fieldError} />
         <p id={hintId} className="text-[13px] text-brand-subtle">
-          Count every tablet you have, including open packages.{" "}
-          {paused
-            ? "This medication is paused, so the count stays as it is until you resume it."
-            : "Today's dose is taken from this number."}
+          {t.hint} {paused ? messages.medications.pausedCountHint : t.todayDoseHint}
         </p>
       </div>
 
       <div aria-live="polite">
         {after ? (
-          <StockLine label="After correcting" stock={after} showDot />
+          <StockLine label={t.after} stock={after} showDot />
         ) : (
-          <p className="text-sm text-brand-subtle">Enter the tablets you have to see the result.</p>
+          <p className="text-sm text-brand-subtle">{t.enterToSee}</p>
         )}
       </div>
 
@@ -154,11 +157,11 @@ function CorrectCountForm({
             disabled={form.isPending}
             className="flex-1 sm:flex-none"
           >
-            Cancel
+            {messages.common.cancel}
           </Button>
         </DialogClose>
         <Button type="submit" size="lg" disabled={form.isPending} className="flex-1 sm:flex-none">
-          {form.isPending ? "Saving…" : "Save count"}
+          {form.isPending ? messages.common.saving : t.save}
         </Button>
       </div>
     </form>

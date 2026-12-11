@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Locale } from "@/lib/i18n/locales";
 import { listAllMedications } from "@/lib/medications/dal";
 import { todayInWarsaw } from "@/lib/medications/stock";
 import { listProfiles } from "@/lib/profiles/dal";
@@ -14,9 +15,10 @@ import { SidebarFrame } from "./sidebar-frame";
  * Signed-in sidebar: the caregiver's profiles, oldest first, a red dot on those with a
  * medication running out, and "+ Add new", with the signed-in account at the bottom.
  */
-export function AppSidebar() {
+export function AppSidebar({ locale }: { locale: Locale }) {
   return (
     <SidebarFrame
+      locale={locale}
       profiles={
         // Reads the session and the URL: keep it behind Suspense.
         <Suspense fallback={<ProfileNavSkeleton />}>
@@ -26,7 +28,7 @@ export function AppSidebar() {
       footer={
         // Reads the session: keep it behind Suspense.
         <Suspense fallback={<SidebarAccountSkeleton />}>
-          <SidebarAccount />
+          <SidebarAccount locale={locale} />
         </Suspense>
       }
     />
@@ -53,6 +55,7 @@ async function SidebarProfiles() {
   return <ProfileNav profiles={buildProfileNavItems(profiles, medications, todayInWarsaw())} />;
 }
 
+/** Same shape as `SidebarAccount`: name and email, then the Settings and Sign out rows. */
 function SidebarAccountSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-3 group-data-[collapsible=icon]:items-center">
@@ -60,7 +63,10 @@ function SidebarAccountSkeleton() {
         <Skeleton className="h-4 w-20" />
         <Skeleton className="h-3 w-36" />
       </div>
-      <Skeleton className="h-[37px] w-24 group-data-[collapsible=icon]:size-9" />
+      <div className="flex flex-col gap-1 group-data-[collapsible=icon]:items-center">
+        <Skeleton className="h-[37px] w-20 group-data-[collapsible=icon]:size-9" />
+        <Skeleton className="h-[37px] w-24 group-data-[collapsible=icon]:size-9" />
+      </div>
     </div>
   );
 }

@@ -2,8 +2,12 @@
  * Pure validation helpers and constants for caregivers and profiles.
  * They mirror the checks in `supabase/migrations/20261116165228_profiles.sql`
  * and `supabase/migrations/20261118124439_profile_avatars.sql`;
- * safe to import from client components.
+ * safe to import from client components. Error messages are in `locale` (the caller's language).
  */
+
+import { getMessages } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locales";
 
 /** Allowed `profiles.kind` values (migration check). */
 export const PROFILE_KINDS = ["me", "parent", "child", "other"] as const;
@@ -55,21 +59,23 @@ export function isAvatarForKind(kind: ProfileKind, value: string): value is Prof
   return (AVATARS_BY_KIND[kind] as readonly string[]).includes(value);
 }
 
-function validateName(name: string, emptyMessage: string): string | undefined {
+function validateName(name: string, emptyMessage: string, locale: Locale): string | undefined {
   const trimmed = name.trim();
   if (!trimmed) return emptyMessage;
-  if (trimmed.length > NAME_MAX_LENGTH) return `Use at most ${NAME_MAX_LENGTH} characters`;
+  if (trimmed.length > NAME_MAX_LENGTH) {
+    return getMessages(locale).validation.maxLength(formatNumber(locale, NAME_MAX_LENGTH));
+  }
   return undefined;
 }
 
 /** Returns an error message, or `undefined` when the caregiver's first name is acceptable. */
-export function validateDisplayName(name: string): string | undefined {
-  return validateName(name, "Enter your first name");
+export function validateDisplayName(name: string, locale: Locale): string | undefined {
+  return validateName(name, getMessages(locale).validation.profile.displayNameRequired, locale);
 }
 
 /** Returns an error message, or `undefined` when the profile name is acceptable. */
-export function validateProfileName(name: string): string | undefined {
-  return validateName(name, "Enter a profile name");
+export function validateProfileName(name: string, locale: Locale): string | undefined {
+  return validateName(name, getMessages(locale).validation.profile.profileNameRequired, locale);
 }
 
 /** First letter of a name, upper-cased, for avatars ("" for an empty name). */
@@ -84,26 +90,30 @@ export type ProfileFieldErrors = Partial<Record<"name" | "kind" | "avatarColor" 
  * Checks the fields of the create and edit profile forms; returns only the fields in error.
  * An empty `avatar` means "No avatar".
  */
-export function validateProfileFields({
-  name,
-  kind,
-  avatarColor,
-  avatar,
-}: {
-  name: string;
-  kind: string;
-  avatarColor: string;
-  avatar: string;
-}): ProfileFieldErrors {
+export function validateProfileFields(
+  {
+    name,
+    kind,
+    avatarColor,
+    avatar,
+  }: {
+    name: string;
+    kind: string;
+    avatarColor: string;
+    avatar: string;
+  },
+  locale: Locale,
+): ProfileFieldErrors {
+  const t = getMessages(locale).validation.profile;
   const errors: ProfileFieldErrors = {};
-  const nameError = validateProfileName(name);
+  const nameError = validateProfileName(name, locale);
   if (nameError) errors.name = nameError;
   if (!isProfileKind(kind)) {
-    errors.kind = "Choose whose medications these are";
+    errors.kind = t.kind;
   } else if (avatar && !isAvatarForKind(kind, avatar)) {
     // An invalid kind is already an error, and has no avatar list to check against.
-    errors.avatar = "Choose an avatar from the list";
+    errors.avatar = t.avatar;
   }
-  if (!isAvatarColor(avatarColor)) errors.avatarColor = "Choose an avatar colour";
+  if (!isAvatarColor(avatarColor)) errors.avatarColor = t.avatarColor;
   return errors;
 }

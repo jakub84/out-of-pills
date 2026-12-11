@@ -60,15 +60,27 @@ describe("defaultOrderSelection", () => {
 
 describe("formatOrderLine", () => {
   it("uses 'pack' for one pack", () => {
-    expect(formatOrderLine("Aspirin", 1, 28)).toBe("- Aspirin — 1 pack (28 tabl.)");
+    expect(formatOrderLine("Aspirin", 1, 28, "en")).toBe("- Aspirin: 1 pack (28 tabl.)");
   });
 
   it("uses 'packs' for more than one", () => {
-    expect(formatOrderLine("Aspirin", 2, 28)).toBe("- Aspirin — 2 packs (56 tabl.)");
+    expect(formatOrderLine("Aspirin", 2, 28, "en")).toBe("- Aspirin: 2 packs (56 tabl.)");
   });
 
   it("formats a half-tablet total with formatTablets", () => {
-    expect(formatOrderLine("Aspirin", 3, 14.5)).toBe("- Aspirin — 3 packs (43.5 tabl.)");
+    expect(formatOrderLine("Aspirin", 3, 14.5, "en")).toBe("- Aspirin: 3 packs (43.5 tabl.)");
+  });
+});
+
+describe("formatOrderLine in Polish", () => {
+  it("uses the Polish pack plurals", () => {
+    expect(formatOrderLine("Aspirin", 1, 28, "pl")).toBe("- Aspirin: 1 opakowanie (28 tabl.)");
+    expect(formatOrderLine("Aspirin", 2, 28, "pl")).toBe("- Aspirin: 2 opakowania (56 tabl.)");
+    expect(formatOrderLine("Aspirin", 5, 28, "pl")).toBe("- Aspirin: 5 opakowań (140 tabl.)");
+  });
+
+  it("formats a half-tablet total with a decimal comma", () => {
+    expect(formatOrderLine("Aspirin", 3, 14.5, "pl")).toBe("- Aspirin: 3 opakowania (43,5 tabl.)");
   });
 });
 
@@ -76,7 +88,7 @@ describe("buildOrderText", () => {
   const candidates = orderCandidates(GROUPS);
 
   it("gives an empty string for an empty selection", () => {
-    expect(buildOrderText(candidates, new Map())).toBe("");
+    expect(buildOrderText(candidates, new Map(), "en")).toBe("");
   });
 
   it("follows candidate order whatever order the items were ticked in", () => {
@@ -85,10 +97,20 @@ describe("buildOrderText", () => {
       ["Red", 2],
       ["Ranout", 1],
     ]);
-    expect(buildOrderText(candidates, selection)).toBe(
-      ["- Ranout — 1 pack (28 tabl.)", "- Red — 2 packs (56 tabl.)", "- Green — 1 pack (28 tabl.)"].join(
+    expect(buildOrderText(candidates, selection, "en")).toBe(
+      ["- Ranout: 1 pack (28 tabl.)", "- Red: 2 packs (56 tabl.)", "- Green: 1 pack (28 tabl.)"].join(
         "\n",
       ),
+    );
+  });
+
+  it("writes the list in Polish", () => {
+    const selection = new Map([
+      ["Red", 2],
+      ["Ranout", 1],
+    ]);
+    expect(buildOrderText(candidates, selection, "pl")).toBe(
+      "- Ranout: 1 opakowanie (28 tabl.)\n- Red: 2 opakowania (56 tabl.)",
     );
   });
 
@@ -99,8 +121,8 @@ describe("buildOrderText", () => {
       ["Red", 0],
       ["Yellow", 12],
     ]);
-    expect(buildOrderText(candidates, selection)).toBe(
-      "- Red — 1 pack (28 tabl.)\n- Yellow — 9 packs (252 tabl.)",
+    expect(buildOrderText(candidates, selection, "en")).toBe(
+      "- Red: 1 pack (28 tabl.)\n- Yellow: 9 packs (252 tabl.)",
     );
   });
 });

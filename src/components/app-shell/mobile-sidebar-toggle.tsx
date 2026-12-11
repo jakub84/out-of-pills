@@ -2,6 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils";
  */
 export function MobileSidebarToggle() {
   const { openMobile, toggleSidebar } = useSidebar();
+  const { t } = useI18n();
 
   return (
     <div
@@ -34,7 +36,7 @@ export function MobileSidebarToggle() {
       <button
         type="button"
         onClick={toggleSidebar}
-        aria-label={openMobile ? "Hide profiles" : "Show profiles"}
+        aria-label={openMobile ? t.shell.hideProfiles : t.shell.showProfiles}
         aria-expanded={openMobile}
         className={cn(
           "absolute right-6 bottom-6 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg outline-none transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 md:hidden",

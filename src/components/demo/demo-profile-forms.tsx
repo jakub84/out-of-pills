@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { useI18n } from "@/components/i18n/i18n-provider";
 import { PageLoader } from "@/components/navigation/page-loader";
 import { ProfileForm } from "@/components/profiles/profile-form";
 import { useWorkspaceActions, useWorkspacePaths } from "@/components/workspace/workspace-provider";
@@ -13,14 +14,15 @@ export function DemoNewProfileForm() {
   const { state } = useDemo();
   const { createProfile } = useWorkspaceActions();
   const paths = useWorkspacePaths();
+  const { t } = useI18n();
 
   return (
     <ProfileForm
       displayName={state.caregiverName}
       action={createProfile}
       backHref={paths.home}
-      backLabel="Cancel"
-      submitLabel="Create profile"
+      backLabel={t.common.cancel}
+      submitLabel={t.profiles.createProfile}
     />
   );
 }
@@ -35,6 +37,7 @@ export function DemoEditProfileForm() {
   const { updateProfile } = useWorkspaceActions();
   const paths = useWorkspacePaths();
   const router = useRouter();
+  const { locale, t } = useI18n();
   const profile = state.profiles.find((candidate) => candidate.id === id);
 
   useEffect(() => {
@@ -42,15 +45,15 @@ export function DemoEditProfileForm() {
     if (!profile) router.replace(paths.home);
   }, [profile, router, paths]);
 
-  if (!profile) return <PageLoader />;
+  if (!profile) return <PageLoader locale={locale} />;
 
   return (
     <ProfileForm
       displayName={state.caregiverName}
       action={updateProfile}
       backHref={paths.profile(profile.id)}
-      backLabel="Cancel"
-      submitLabel="Save changes"
+      backLabel={t.common.cancel}
+      submitLabel={t.common.saveChanges}
       initial={{
         profileId: profile.id,
         name: profile.name,
