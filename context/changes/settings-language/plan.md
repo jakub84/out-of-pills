@@ -486,12 +486,12 @@ The migration is additive (nullable column, no backfill): existing caregivers ke
 
 #### Automated
 
-- [x] 5.1 Lint passes with `react/jsx-no-literals` enabled: `npm run lint`
-- [x] 5.2 Unit tests pass: `npm test`
-- [x] 5.3 Production build passes: `npm run build`
+- [x] 5.1 Lint passes with `react/jsx-no-literals` enabled: `npm run lint` — 4a9f7fa
+- [x] 5.2 Unit tests pass: `npm test` — 4a9f7fa
+- [x] 5.3 Production build passes: `npm run build` — 4a9f7fa
 
 #### Manual
 
-- [x] 5.4 In Polish, sign-up, the "check your e-mail" screen, onboarding, sign-in (with its intro), forgot and reset password show no English text; tab titles are Polish
-- [x] 5.5 A full walk-through in each language (signed out → sign up → onboarding → add medication → order list → Settings → demo) shows no mixed-language text
-- [x] 5.6 AGENTS.md and tech-stack.md describe the i18n rule and structure
+- [x] 5.4 In Polish, sign-up, the "check your e-mail" screen, onboarding, sign-in (with its intro), forgot and reset password show no English text; tab titles are Polish — 4a9f7fa
+- [x] 5.5 A full walk-through in each language (signed out → sign up → onboarding → add medication → order list → Settings → demo) shows no mixed-language text — 4a9f7fa
+- [x] 5.6 AGENTS.md and tech-stack.md describe the i18n rule and structure — 4a9f7fa

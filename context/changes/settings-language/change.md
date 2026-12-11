@@ -1,9 +1,9 @@
 ---
 change_id: settings-language
 title: Settings panel in the sidebar with a Polish translation and display-name editing
-status: implementing
+status: implemented
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 archived_at: null
 ---
 
