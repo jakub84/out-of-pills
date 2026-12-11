@@ -404,6 +404,127 @@ export const en = {
     resetLinkSent: "If an account exists for this email, we sent a reset link",
     samePassword: "Choose a password different from your current one",
   },
+  /** Fields and states shared by the sign-in, sign-up, forgot- and reset-password screens. */
+  authForm: {
+    email: "Email",
+    password: "Password",
+    /** `min` is the formatted minimum length. */
+    passwordHint: (min: string) => `At least ${min} characters, with letters and digits`,
+    checkEmailHeading: "Check your email",
+    sending: "Sending…",
+    resendLink: "Resend link",
+  },
+  signIn: {
+    heading: "Log in to your account",
+    forgotPassword: "Forgot your password?",
+    submit: "Log in",
+    submitting: "Logging in…",
+    /** Shown under "Confirm your email first." */
+    confirmHint: (email: string) => `Open the link we sent to ${email}, or request a new one.`,
+    noAccount: "Don't have an account?",
+    signUp: "Sign up",
+    linkInvalidTitle: "This link is invalid or has expired.",
+    linkInvalidBody: "Log in below — if your email is not confirmed yet, you can request a new link.",
+    tryDemo: "Try without signing in",
+    /** Product pitch to the right of the sign-in card on wide screens. */
+    intro: {
+      /** "Never hear / "wait, we're out?" again." */
+      headingStart: "Never hear",
+      headingQuote: "\"wait, we're out?\"",
+      headingEnd: " again.",
+      /** The wordmark text; the product name stays English in every language. */
+      brand: "Out of Pills soon?",
+      /** Follows `brand`. */
+      lede: " keeps an eye on your medicine cabinet, so you don't have to.",
+      features: [
+        {
+          title: "Knows what's left.",
+          body: "Track every pack, blister and bottle. We do the counting, so you can stop shaking boxes to check.",
+        },
+        {
+          title: "Warns you before it's too late.",
+          body: "You get a friendly heads-up days before you run out, not at 11 PM on a Sunday.",
+        },
+        {
+          title: "Handles the whole family.",
+          body: "Separate profiles for you, mom, your brother, or anyone whose pills you end up managing anyway.",
+        },
+        {
+          title: "Turns panic into a shopping list.",
+          body: "See exactly what to buy and when, in one tidy list.",
+        },
+      ],
+    },
+  },
+  signUp: {
+    heading: "Create your account",
+    intro: "Track how many pills are left and when each medication runs out.",
+    /** Around the e-mail address after "Check your email to confirm your account". */
+    sentLink: { before: ". We sent a link to ", after: "." },
+    submit: "Create account",
+    submitting: "Creating account…",
+    haveAccount: "Already have an account?",
+    logIn: "Log in",
+  },
+  forgotPassword: {
+    heading: "Forgot your password?",
+    intro: "Enter your email and we will send you a link to choose a new password.",
+    submit: "Send reset link",
+    rememberedIt: "Remembered it?",
+    backToLogIn: "Back to log in",
+  },
+  resetPassword: {
+    heading: "Choose a new password",
+    /** Before the account's e-mail address: "For jan@example.com". */
+    forAccount: "For",
+    newPassword: "New password",
+    confirmPassword: "Confirm new password",
+    submit: "Save new password",
+  },
+  onboarding: {
+    progressLabel: "Onboarding progress",
+    steps: {
+      account: "Account",
+      name: "Your name",
+      profile: "First profile",
+    },
+    /** Screen-reader suffix of a completed step. */
+    stepDone: " (done)",
+    name: {
+      accountReady: "Account ready",
+      /** Follows the bold "Account ready". */
+      welcome: " — welcome!",
+      /** "What's your first name?", with the end highlighted. */
+      headingStart: "What's your ",
+      headingHighlight: "first name?",
+      lede: "This is how we'll greet you in the app.",
+      label: "First name",
+      hint: "Just your first name is fine.",
+      next: "Next",
+    },
+    profile: {
+      intro:
+        "Create your first profile — a folder for the person whose medications you look after. They don't need an account; you keep track of everything.",
+    },
+  },
+  /** Browser tab titles (`· Out of Pills` is added) and the site description. */
+  metadata: {
+    description:
+      "Know when each medication runs out: enter the stock once and Out of Pills calculates the run-out date for you.",
+    logIn: "Log in",
+    createAccount: "Create account",
+    resetPassword: "Reset password",
+    chooseNewPassword: "Choose a new password",
+    yourName: "Your name",
+    firstProfile: "First profile",
+    demo: "Demo",
+  },
+  /** Screen-reader text of the shadcn primitives (`src/components/ui`). */
+  ui: {
+    sidebarTitle: "Sidebar",
+    sidebarDescription: "Displays the mobile sidebar.",
+    toggleSidebar: "Toggle Sidebar",
+  },
   demo: {
     bannerLabel: "Demo mode",
     bannerTitle: "Demo",

@@ -14,7 +14,7 @@ import { initialProfileFormState, type ProfileFormState } from "@/lib/profiles/f
 
 /** Onboarding step 2: the caregiver's first name. */
 export function DisplayNameForm({ defaultName }: { defaultName: string }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const [state, formAction, isPending] = useActionState(
     (prev: ProfileFormState, formData: FormData) =>
       // `displayName` refills the field, which React clears after a form action.
@@ -31,11 +31,11 @@ export function DisplayNameForm({ defaultName }: { defaultName: string }) {
       <div className="w-full sm:max-w-[342px]">
         <TextField
           name="displayName"
-          label="First name"
+          label={t.onboarding.name.label}
           autoComplete="given-name"
           aria-required
           defaultValue={state.displayName ?? defaultName}
-          hint="Just your first name is fine."
+          hint={t.onboarding.name.hint}
           error={state.fieldErrors?.displayName}
         />
       </div>
@@ -46,7 +46,7 @@ export function DisplayNameForm({ defaultName }: { defaultName: string }) {
       ) : null}
       <div>
         <Button type="submit" size="lg" disabled={isPending}>
-          {isPending ? "Saving…" : "Next"}
+          {isPending ? t.common.saving : t.onboarding.name.next}
           <ArrowRight data-icon="inline-end" aria-hidden />
         </Button>
       </div>

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AppFooter } from "@/components/app-shell/app-footer";
@@ -10,8 +9,11 @@ import { PendingRegion } from "@/components/navigation/navigation-pending";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { hasLocale } from "@/lib/i18n/locales";
+import { pageTitle } from "@/lib/i18n/metadata";
 
-export const metadata: Metadata = { title: "Demo · Out of Pills" };
+export function generateMetadata({ params }: LayoutProps<"/[locale]/demo">) {
+  return pageTitle(params, (t) => t.metadata.demo);
+}
 
 /**
  * Public demo (FR-020): the signed-in shell on sample data kept in this browser tab, with a

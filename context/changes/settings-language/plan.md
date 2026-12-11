@@ -472,26 +472,26 @@ The migration is additive (nullable column, no backfill): existing caregivers ke
 
 #### Automated
 
-- [x] 4.1 Unit tests pass: `npm test`
-- [x] 4.2 Lint passes: `npm run lint`
-- [x] 4.3 Production build passes: `npm run build`
+- [x] 4.1 Unit tests pass: `npm test` — c1f24f0
+- [x] 4.2 Lint passes: `npm run lint` — c1f24f0
+- [x] 4.3 Production build passes: `npm run build` — c1f24f0
 
 #### Manual
 
-- [x] 4.4 In Polish, the main screen, every medication dialog, the profile form, delete dialog and order-list dialog show no English text (app and demo, desktop and phone)
-- [x] 4.5 Screen-reader labels (avatar menu, sidebar button, icon buttons) are Polish in Polish
-- [x] 4.6 Long Polish strings don't break layouts (dialog buttons, sidebar footer, cards on phone width)
+- [x] 4.4 In Polish, the main screen, every medication dialog, the profile form, delete dialog and order-list dialog show no English text (app and demo, desktop and phone) — c1f24f0
+- [x] 4.5 Screen-reader labels (avatar menu, sidebar button, icon buttons) are Polish in Polish — c1f24f0
+- [x] 4.6 Long Polish strings don't break layouts (dialog buttons, sidebar footer, cards on phone width) — c1f24f0
 
 ### Phase 5: Translate entry screens, metadata & guardrails
 
 #### Automated
 
-- [ ] 5.1 Lint passes with `react/jsx-no-literals` enabled: `npm run lint`
-- [ ] 5.2 Unit tests pass: `npm test`
-- [ ] 5.3 Production build passes: `npm run build`
+- [x] 5.1 Lint passes with `react/jsx-no-literals` enabled: `npm run lint`
+- [x] 5.2 Unit tests pass: `npm test`
+- [x] 5.3 Production build passes: `npm run build`
 
 #### Manual
 
-- [ ] 5.4 In Polish, sign-up, the "check your e-mail" screen, onboarding, sign-in (with its intro), forgot and reset password show no English text; tab titles are Polish
-- [ ] 5.5 A full walk-through in each language (signed out → sign up → onboarding → add medication → order list → Settings → demo) shows no mixed-language text
-- [ ] 5.6 AGENTS.md and tech-stack.md describe the i18n rule and structure
+- [x] 5.4 In Polish, sign-up, the "check your e-mail" screen, onboarding, sign-in (with its intro), forgot and reset password show no English text; tab titles are Polish
+- [x] 5.5 A full walk-through in each language (signed out → sign up → onboarding → add medication → order list → Settings → demo) shows no mixed-language text
+- [x] 5.6 AGENTS.md and tech-stack.md describe the i18n rule and structure

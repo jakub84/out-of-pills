@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { initialAuthFormState, type AuthFormState } from "@/lib/auth/form-state";
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/validation";
+import { formatNumber } from "@/lib/i18n/format";
 import { passwordChangedMessage } from "@/lib/feedback/messages";
 import { runSaveAction } from "@/lib/feedback/run-save-action";
 
@@ -26,7 +27,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
 
 function ResetPasswordFields({ email, onSaved }: { email: string; onSaved: () => void }) {
   const { navigate } = useNavigationPending();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   // Controlled: React clears uncontrolled fields after a form action, and a failed request
   // must leave what was typed.
   const [password, setPassword] = useState("");
@@ -54,25 +55,26 @@ function ResetPasswordFields({ email, onSaved }: { email: string; onSaved: () =>
   return (
     <form action={formAction} className="flex flex-col gap-6">
       <p className="min-w-0 break-all text-sm text-muted-foreground">
-        For <span className="font-medium text-foreground">{email}</span>
+        {t.resetPassword.forAccount}{" "}
+        <span className="font-medium text-foreground">{email}</span>
       </p>
       {/* Lets password managers attach the new password to the right account. */}
       <input type="hidden" name="username" autoComplete="username" value={email} />
       <TextField
         name="password"
-        label="New password"
+        label={t.resetPassword.newPassword}
         type="password"
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN_LENGTH}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters, with letters and digits`}
+        hint={t.authForm.passwordHint(formatNumber(locale, PASSWORD_MIN_LENGTH))}
         error={state.fieldErrors?.password}
       />
       <TextField
         name="confirmPassword"
-        label="Confirm new password"
+        label={t.resetPassword.confirmPassword}
         type="password"
         autoComplete="new-password"
         required
@@ -87,7 +89,7 @@ function ResetPasswordFields({ email, onSaved }: { email: string; onSaved: () =>
         </Alert>
       ) : null}
       <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2 w-full">
-        {isSubmitting ? "Saving…" : "Save new password"}
+        {isSubmitting ? t.common.saving : t.resetPassword.submit}
       </Button>
     </form>
   );

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -7,14 +6,12 @@ import { DisplayNameForm } from "@/components/settings/display-name-form";
 import { LanguageSection } from "@/components/settings/language-section";
 import { getMessages } from "@/lib/i18n";
 import { hasLocale } from "@/lib/i18n/locales";
+import { pageTitle } from "@/lib/i18n/metadata";
 import { updateDisplayName } from "@/lib/profiles/actions";
 import { getCaregiver } from "@/lib/profiles/dal";
 
-export async function generateMetadata({ params }: PageProps<"/[locale]/settings">): Promise<Metadata> {
-  const { locale } = await params;
-  if (!hasLocale(locale)) notFound();
-  const t = getMessages(locale);
-  return { title: `${t.settings.title} · ${t.common.appName}` };
+export function generateMetadata({ params }: PageProps<"/[locale]/settings">) {
+  return pageTitle(params, (t) => t.settings.title);
 }
 
 /** Settings (FR-024, FR-025), opened from the sidebar footer and the avatar menu. */

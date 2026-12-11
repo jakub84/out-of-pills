@@ -46,6 +46,17 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // User-facing text lives in src/lib/i18n/messages/{en,pl}.ts (AGENTS.md): flags bare JSX
+    // text, so new English can't slip into a component. Only punctuation and symbols may stay.
+    files: ["src/components/**/*.tsx", "src/app/**/*.tsx"],
+    rules: {
+      "react/jsx-no-literals": [
+        "error",
+        { noStrings: false, allowedStrings: ["·", "+", ":", ".", "(", ")", "–", "—", "…"] },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

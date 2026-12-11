@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -6,10 +5,13 @@ import { PageLoader } from "@/components/navigation/page-loader";
 import { ProfileForm } from "@/components/profiles/profile-form";
 import { getMessages } from "@/lib/i18n";
 import { hasLocale, type Locale } from "@/lib/i18n/locales";
+import { pageTitle } from "@/lib/i18n/metadata";
 import { createProfile } from "@/lib/profiles/actions";
 import { getCaregiver } from "@/lib/profiles/dal";
 
-export const metadata: Metadata = { title: "Add a profile · Out of Pills" };
+export function generateMetadata({ params }: PageProps<"/[locale]/profiles/new">) {
+  return pageTitle(params, (t) => t.profiles.addTitle);
+}
 
 /** Further profiles, opened from "+ Add new" in the sidebar; lands on the new profile. */
 export default async function NewProfilePage({ params }: PageProps<"/[locale]/profiles/new">) {

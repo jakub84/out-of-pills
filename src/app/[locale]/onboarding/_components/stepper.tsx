@@ -1,31 +1,31 @@
 import { Check } from "lucide-react";
 import { Fragment } from "react";
 
+import { getMessages } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils";
 
-const STEPS = [
-  { id: "account", label: "Account" },
-  { id: "name", label: "Your name" },
-  { id: "profile", label: "First profile" },
-] as const;
+/** In order; the labels come from the dictionary (`onboarding.steps`). */
+const STEPS = ["account", "name", "profile"] as const;
 
-export type OnboardingStepId = (typeof STEPS)[number]["id"];
+export type OnboardingStepId = (typeof STEPS)[number];
 
 /**
  * Onboarding progress (Figma component 167:109): completed steps are teal with a check,
  * the current one is white with a teal ring and its number, upcoming ones are dashed and grey.
  */
-export function Stepper({ current }: { current: OnboardingStepId }) {
-  const currentIndex = STEPS.findIndex((step) => step.id === current);
+export function Stepper({ current, locale }: { current: OnboardingStepId; locale: Locale }) {
+  const t = getMessages(locale).onboarding;
+  const currentIndex = STEPS.indexOf(current);
 
   return (
-    <nav aria-label="Onboarding progress">
+    <nav aria-label={t.progressLabel}>
       <ol className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {STEPS.map((step, index) => {
           const state =
             index < currentIndex ? "completed" : index === currentIndex ? "current" : "upcoming";
           return (
-            <Fragment key={step.id}>
+            <Fragment key={step}>
               {index > 0 ? (
                 <li aria-hidden className="hidden w-10 border-t border-dashed border-border sm:block" />
               ) : null}
@@ -51,8 +51,8 @@ export function Stepper({ current }: { current: OnboardingStepId }) {
                     state === "upcoming" && "text-muted-foreground",
                   )}
                 >
-                  {step.label}
-                  {state === "completed" ? <span className="sr-only"> (done)</span> : null}
+                  {t.steps[step]}
+                  {state === "completed" ? <span className="sr-only">{t.stepDone}</span> : null}
                 </span>
               </li>
             </Fragment>

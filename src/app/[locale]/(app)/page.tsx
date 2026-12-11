@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { ProfileOverview } from "@/components/medications/profile-overview";
 import { PageLoader } from "@/components/navigation/page-loader";
+import { getMessages } from "@/lib/i18n";
 import { hasLocale, type Locale } from "@/lib/i18n/locales";
 import { listMedications } from "@/lib/medications/dal";
 import { todayInWarsaw } from "@/lib/medications/stock";
@@ -14,10 +15,13 @@ function selectProfile(profiles: Profile[], requested: string | string[] | undef
   return profiles.find((profile) => profile.id === requested) ?? profiles[0];
 }
 
-export async function generateMetadata({ searchParams }: PageProps<"/[locale]">): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+  const appName = getMessages(locale).common.appName;
   const [profiles, { profile: requested }] = await Promise.all([listProfiles(), searchParams]);
   const selected = selectProfile(profiles, requested);
-  return { title: selected ? `${selected.name} · Out of Pills` : "Out of Pills" };
+  return { title: selected ? `${selected.name} · ${appName}` : appName };
 }
 
 /** Main screen (mock 176:226): the selected profile and its medication stock. */

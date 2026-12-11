@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -6,12 +5,15 @@ import { EditProfileLoader, EditProfileTitle } from "@/components/profiles/edit-
 import { ProfileForm } from "@/components/profiles/profile-form";
 import { getMessages } from "@/lib/i18n";
 import { hasLocale } from "@/lib/i18n/locales";
+import { pageTitle } from "@/lib/i18n/metadata";
 import { updateProfile } from "@/lib/profiles/actions";
 import { getCaregiver, listProfiles } from "@/lib/profiles/dal";
 
-export const metadata: Metadata = { title: "Edit profile · Out of Pills" };
-
 type EditProfilePageProps = PageProps<"/[locale]/profiles/[id]/edit">;
+
+export function generateMetadata({ params }: EditProfilePageProps) {
+  return pageTitle(params, (t) => t.profiles.editTitle);
+}
 
 /**
  * Opened from "Edit profile" in the sidebar row's ⋯; lands back on the profile. `params` holds

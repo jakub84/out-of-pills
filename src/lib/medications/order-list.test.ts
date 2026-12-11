@@ -60,27 +60,27 @@ describe("defaultOrderSelection", () => {
 
 describe("formatOrderLine", () => {
   it("uses 'pack' for one pack", () => {
-    expect(formatOrderLine("Aspirin", 1, 28, "en")).toBe("- Aspirin — 1 pack (28 tabl.)");
+    expect(formatOrderLine("Aspirin", 1, 28, "en")).toBe("- Aspirin: 1 pack (28 tabl.)");
   });
 
   it("uses 'packs' for more than one", () => {
-    expect(formatOrderLine("Aspirin", 2, 28, "en")).toBe("- Aspirin — 2 packs (56 tabl.)");
+    expect(formatOrderLine("Aspirin", 2, 28, "en")).toBe("- Aspirin: 2 packs (56 tabl.)");
   });
 
   it("formats a half-tablet total with formatTablets", () => {
-    expect(formatOrderLine("Aspirin", 3, 14.5, "en")).toBe("- Aspirin — 3 packs (43.5 tabl.)");
+    expect(formatOrderLine("Aspirin", 3, 14.5, "en")).toBe("- Aspirin: 3 packs (43.5 tabl.)");
   });
 });
 
 describe("formatOrderLine in Polish", () => {
   it("uses the Polish pack plurals", () => {
-    expect(formatOrderLine("Aspirin", 1, 28, "pl")).toBe("- Aspirin — 1 opakowanie (28 tabl.)");
-    expect(formatOrderLine("Aspirin", 2, 28, "pl")).toBe("- Aspirin — 2 opakowania (56 tabl.)");
-    expect(formatOrderLine("Aspirin", 5, 28, "pl")).toBe("- Aspirin — 5 opakowań (140 tabl.)");
+    expect(formatOrderLine("Aspirin", 1, 28, "pl")).toBe("- Aspirin: 1 opakowanie (28 tabl.)");
+    expect(formatOrderLine("Aspirin", 2, 28, "pl")).toBe("- Aspirin: 2 opakowania (56 tabl.)");
+    expect(formatOrderLine("Aspirin", 5, 28, "pl")).toBe("- Aspirin: 5 opakowań (140 tabl.)");
   });
 
   it("formats a half-tablet total with a decimal comma", () => {
-    expect(formatOrderLine("Aspirin", 3, 14.5, "pl")).toBe("- Aspirin — 3 opakowania (43,5 tabl.)");
+    expect(formatOrderLine("Aspirin", 3, 14.5, "pl")).toBe("- Aspirin: 3 opakowania (43,5 tabl.)");
   });
 });
 
@@ -98,7 +98,7 @@ describe("buildOrderText", () => {
       ["Ranout", 1],
     ]);
     expect(buildOrderText(candidates, selection, "en")).toBe(
-      ["- Ranout — 1 pack (28 tabl.)", "- Red — 2 packs (56 tabl.)", "- Green — 1 pack (28 tabl.)"].join(
+      ["- Ranout: 1 pack (28 tabl.)", "- Red: 2 packs (56 tabl.)", "- Green: 1 pack (28 tabl.)"].join(
         "\n",
       ),
     );
@@ -110,7 +110,7 @@ describe("buildOrderText", () => {
       ["Ranout", 1],
     ]);
     expect(buildOrderText(candidates, selection, "pl")).toBe(
-      "- Ranout — 1 opakowanie (28 tabl.)\n- Red — 2 opakowania (56 tabl.)",
+      "- Ranout: 1 opakowanie (28 tabl.)\n- Red: 2 opakowania (56 tabl.)",
     );
   });
 
@@ -122,7 +122,7 @@ describe("buildOrderText", () => {
       ["Yellow", 12],
     ]);
     expect(buildOrderText(candidates, selection, "en")).toBe(
-      "- Red — 1 pack (28 tabl.)\n- Yellow — 9 packs (252 tabl.)",
+      "- Red: 1 pack (28 tabl.)\n- Yellow: 9 packs (252 tabl.)",
     );
   });
 });

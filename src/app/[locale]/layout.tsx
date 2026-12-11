@@ -5,6 +5,7 @@ import { I18nProvider } from "@/components/i18n/i18n-provider";
 import { NavigationPendingProvider } from "@/components/navigation/navigation-pending";
 import { LanguageToast } from "@/components/settings/language-toast";
 import { Toaster } from "@/components/ui/sonner";
+import { getMessages } from "@/lib/i18n";
 import { hasLocale, LOCALES } from "@/lib/i18n/locales";
 import "../globals.css";
 
@@ -25,11 +26,12 @@ const josefinSans = Josefin_Sans({
   weight: ["300", "400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: "Out of Pills",
-  description:
-    "Know when each medication runs out: enter the stock once and Out of Pills calculates the run-out date for you.",
-};
+export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+  const t = getMessages(locale);
+  return { title: t.common.appName, description: t.metadata.description };
+}
 
 /** One static shell per language; the proxy rewrites each request to its language's segment. */
 export function generateStaticParams() {

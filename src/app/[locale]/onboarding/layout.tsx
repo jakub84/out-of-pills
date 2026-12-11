@@ -1,14 +1,22 @@
-import { Suspense, type ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { SignOutButton } from "@/app/[locale]/_components/sign-out-button";
 import { AppHeader } from "@/components/app-shell/app-header";
 import { PendingRegion } from "@/components/navigation/navigation-pending";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { hasLocale } from "@/lib/i18n/locales";
 import { getCaregiver } from "@/lib/profiles/dal";
 import { initialOf } from "@/lib/profiles/validation";
 
 /** Onboarding shell (mocks 164:172, 162:73): app header, then a centred column. */
-export default function OnboardingLayout({ children }: { children: ReactNode }) {
+export default async function OnboardingLayout({
+  children,
+  params,
+}: LayoutProps<"/[locale]/onboarding">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+
   return (
     <div className="flex flex-1 flex-col bg-background">
       <AppHeader>
@@ -17,7 +25,7 @@ export default function OnboardingLayout({ children }: { children: ReactNode }) 
           <HeaderAvatar />
         </Suspense>
         {/* Signed-in users can't reach /sign-in, so onboarding needs its own exit. */}
-        <SignOutButton />
+        <SignOutButton locale={locale} />
       </AppHeader>
       <main className="flex flex-1 justify-center px-4 py-8 sm:px-6 sm:py-12">
         <div className="w-full max-w-[760px] pb-14">

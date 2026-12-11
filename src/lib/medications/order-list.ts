@@ -48,8 +48,8 @@ export function clampPacks(packs: number): number {
 }
 
 /**
- * "- Aspirin — 1 pack (28 tabl.)" / "- Aspirin — 2 packs (56 tabl.)";
- * Polish "- Aspirin — 1 opakowanie (28 tabl.)" / "2 opakowania" / "5 opakowań".
+ * "- Aspirin: 1 pack (28 tabl.)" / "- Aspirin: 2 packs (56 tabl.)";
+ * Polish "- Aspirin: 1 opakowanie (28 tabl.)" / "2 opakowania" / "5 opakowań".
  */
 export function formatOrderLine(
   name: string,
@@ -60,7 +60,7 @@ export function formatOrderLine(
   const t = getMessages(locale);
   const unit = plural(locale, packs, t.orderList.packs);
   const tablets = t.format.tablets(formatTablets(packs * packageSize, locale));
-  return `- ${name} — ${packs} ${unit} (${tablets})`;
+  return `- ${name}: ${packs} ${unit} (${tablets})`;
 }
 
 /**
